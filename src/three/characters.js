@@ -37,8 +37,8 @@ export function isCharacterStyle(value) {
   return CHARACTER_STYLES.includes(value);
 }
 
-const SKIN_TONES = ['#dcae87', '#b97e56', '#8a5a3b', '#f0c9a0', '#6b4327', '#c98d63'];
-const HAIR_TONES = ['#221a14', '#3a2718', '#120f0d', '#54331d', '#2b2118', '#16120f'];
+const SKIN_TONES = ['#efc8a1', '#d89d75', '#b87956', '#f5d7b8', '#8a5737', '#c88c68'];
+const HAIR_TONES = ['#1a1410', '#3b2918', '#18120e', '#6a4123', '#2f2319', '#0f0d0b'];
 
 /**
  * 角を丸めたブロック（BoxGeometry の頂点を内側へ寄せて丸める）。
@@ -263,7 +263,7 @@ function makeMaterials(tone) {
 function addShadow(group) {
   const shadow = new THREE.Mesh(
     new THREE.CircleGeometry(0.26, 18),
-    new THREE.MeshBasicMaterial({ color: 0x05200f, transparent: true, opacity: 0.35, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ color: 0x15351b, transparent: true, opacity: 0.28, depthWrite: false }),
   );
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.012;
@@ -327,8 +327,8 @@ function buildArm({ materials, side, shoulderY, shoulderX, style, keeper }) {
   arm.userData.hand = hand;
   arm.userData.kind = keeper ? 'glove' : 'fist';
 
-  arm.rotation.z = side * (keeper ? 1.15 : 0.14);
-  arm.rotation.x = keeper ? -0.22 : 0.06;
+  arm.rotation.z = side * (keeper ? 1.15 : 0.18);
+  arm.rotation.x = keeper ? -0.22 : 0.08;
   return arm;
 }
 
@@ -351,15 +351,15 @@ export function buildCharacter({ style = 'voxel', keeper = false, tone = 0, foot
 
   if (isVoxel) {
     /* 3️⃣ ブロック・ボクセル: 面が広く、角が少し丸い */
-    const torso = new THREE.Mesh(roundedBlock(0.42, 0.5, 0.26, 0.06), materials.shirt);
-    torso.position.y = 0.96;
+    const torso = new THREE.Mesh(roundedBlock(0.4, 0.54, 0.26, 0.065), materials.shirt);
+    torso.position.y = 0.98;
     torso.castShadow = true;
     group.add(torso);
     parts.torso = torso;
 
     [-1, 1].forEach((side) => {
       const shoulder = new THREE.Mesh(roundedBlock(0.13, 0.12, 0.2, 0.04), materials.shirt);
-      shoulder.position.set(side * 0.235, 1.17, 0);
+      shoulder.position.set(side * 0.225, 1.19, 0);
       group.add(shoulder);
     });
 
@@ -367,18 +367,18 @@ export function buildCharacter({ style = 'voxel', keeper = false, tone = 0, foot
     neck.position.y = 1.24;
     group.add(neck);
 
-    const head = new THREE.Mesh(roundedBlock(0.4, 0.38, 0.36, 0.075), materials.skin);
-    head.position.y = 1.46;
+    const head = new THREE.Mesh(roundedBlock(0.38, 0.38, 0.35, 0.08), materials.skin);
+    head.position.y = 1.48;
     head.castShadow = true;
     group.add(head);
     parts.head = head;
 
     /* 髪（ブロックを重ねる） */
-    const hairTop = new THREE.Mesh(roundedBlock(0.42, 0.13, 0.38, 0.05), materials.hair);
-    hairTop.position.set(0, 1.64, -0.005);
+    const hairTop = new THREE.Mesh(roundedBlock(0.40, 0.14, 0.36, 0.055), materials.hair);
+    hairTop.position.set(0, 1.66, -0.015);
     group.add(hairTop);
-    const fringe = new THREE.Mesh(roundedBlock(0.4, 0.07, 0.09, 0.03), materials.hair);
-    fringe.position.set(0, 1.59, 0.17);
+    const fringe = new THREE.Mesh(roundedBlock(0.32, 0.08, 0.10, 0.03), materials.hair);
+    fringe.position.set(0, 1.61, 0.16);
     group.add(fringe);
     [-1, 1].forEach((side) => {
       const sideburn = new THREE.Mesh(roundedBlock(0.06, 0.13, 0.2, 0.025), materials.hair);
@@ -395,6 +395,10 @@ export function buildCharacter({ style = 'voxel', keeper = false, tone = 0, foot
       brow.position.set(side * 0.09, 1.545, 0.185);
       group.add(brow);
     });
+
+    const mouth = new THREE.Mesh(roundedBlock(0.085, 0.02, 0.02, 0.008), materials.hair);
+    mouth.position.set(0, 1.39, 0.185);
+    group.add(mouth);
 
     const shortsMesh = new THREE.Mesh(roundedBlock(0.44, 0.28, 0.3, 0.05), materials.shorts);
     shortsMesh.position.y = 0.62;
@@ -437,8 +441,8 @@ export function buildCharacter({ style = 'voxel', keeper = false, tone = 0, foot
     flat(materials.skin);
     flat(materials.hair);
 
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.245, 0.56, 10), materials.shirt);
-    torso.position.y = 1.04;
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.255, 0.58, 10), materials.shirt);
+    torso.position.y = 1.05;
     torso.castShadow = true;
     group.add(torso);
     parts.torso = torso;
@@ -454,9 +458,9 @@ export function buildCharacter({ style = 'voxel', keeper = false, tone = 0, foot
     neck.position.y = 1.36;
     group.add(neck);
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.175, 12, 10), materials.skin);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), materials.skin);
     head.position.y = 1.54;
-    head.scale.set(0.92, 1.02, 0.96);
+    head.scale.set(0.9, 1.04, 0.96);
     head.castShadow = true;
     group.add(head);
     parts.head = head;
@@ -479,6 +483,10 @@ export function buildCharacter({ style = 'voxel', keeper = false, tone = 0, foot
       brow.rotation.z = side * -0.16;
       group.add(brow);
     });
+
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.012, 0.012), materials.hair);
+    mouth.position.set(0, 1.49, 0.162);
+    group.add(mouth);
 
     const shortsMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.225, 0.25, 0.3, 10), materials.shorts);
     shortsMesh.position.y = 0.73;
