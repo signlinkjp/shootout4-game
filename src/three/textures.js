@@ -30,13 +30,13 @@ export function pitchTexture() {
   const el = canvas(width, height);
   const ctx = el.getContext('2d');
 
-  ctx.fillStyle = '#1d6f3a';
+  ctx.fillStyle = '#2d9b4e';
   ctx.fillRect(0, 0, width, height);
 
   /* 刈り跡（縦縞） */
   const bands = 20;
   for (let i = 0; i < bands; i += 1) {
-    ctx.fillStyle = i % 2 === 0 ? '#277c45' : '#1f653a';
+    ctx.fillStyle = i % 2 === 0 ? '#39b85c' : '#239548';
     ctx.fillRect((width / bands) * i, 0, width / bands + 1, height);
   }
 
@@ -49,7 +49,7 @@ export function pitchTexture() {
   }
 
   /* ゴール前のライン（奥がゴール） */
-  ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.96)';
   ctx.lineWidth = 4;
   ctx.strokeRect(8, 12, width - 16, height - 20);
 
@@ -71,6 +71,13 @@ export function pitchTexture() {
   ctx.beginPath();
   ctx.arc(width / 2, spotY, height * 0.24, Math.PI * 0.18, Math.PI * 0.82);
   ctx.stroke();
+
+  const light = ctx.createLinearGradient(0, 0, 0, height);
+  light.addColorStop(0, 'rgba(255,255,255,0.10)');
+  light.addColorStop(0.45, 'rgba(255,255,255,0.02)');
+  light.addColorStop(1, 'rgba(0,0,0,0.10)');
+  ctx.fillStyle = light;
+  ctx.fillRect(0, 0, width, height);
 
   return el;
 }
@@ -255,19 +262,26 @@ export function adTexture(label = 'IPKSF', accent = '#f2c24b') {
   const el = canvas(1024, 128);
   const ctx = el.getContext('2d');
   const bg = ctx.createLinearGradient(0, 0, 1024, 0);
-  bg.addColorStop(0, '#0b1a3a');
-  bg.addColorStop(0.5, '#123a7a');
-  bg.addColorStop(1, '#0b1a3a');
+  bg.addColorStop(0, '#0a3e6d');
+  bg.addColorStop(0.35, '#1b86d7');
+  bg.addColorStop(0.5, '#25b0ff');
+  bg.addColorStop(0.65, '#1b86d7');
+  bg.addColorStop(1, '#0a3e6d');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 1024, 128);
+  ctx.fillStyle = 'rgba(255,255,255,0.10)';
+  for (let i = -128; i < 1100; i += 90) ctx.fillRect(i, 0, 24, 128);
   ctx.fillStyle = accent;
-  ctx.fillRect(0, 0, 1024, 6);
-  ctx.fillRect(0, 122, 1024, 6);
+  ctx.fillRect(0, 0, 1024, 7);
+  ctx.fillRect(0, 121, 1024, 7);
   ctx.font = 'bold 44px "Helvetica Neue", Arial, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(label, 512, 66);
+  ctx.shadowColor = 'rgba(0,0,0,0.25)';
+  ctx.shadowBlur = 8;
+  ctx.fillText(label, 512, 64);
+  ctx.shadowBlur = 0;
   return el;
 }
 
@@ -282,9 +296,10 @@ export function skyTexture(night) {
     sky.addColorStop(0.8, '#12294f');
     sky.addColorStop(1, '#1b3b63');
   } else {
-    sky.addColorStop(0, '#3aa0ea');
-    sky.addColorStop(0.55, '#8fd0f5');
-    sky.addColorStop(1, '#dff2ff');
+    sky.addColorStop(0, '#2790ef');
+    sky.addColorStop(0.45, '#73cbff');
+    sky.addColorStop(0.78, '#cfefff');
+    sky.addColorStop(1, '#f6fcff');
   }
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, 64, 512);
@@ -308,11 +323,16 @@ export function glowTexture(color = 'rgba(255,255,240,1)') {
 export function groundTexture() {
   const el = canvas(512, 512);
   const ctx = el.getContext('2d');
-  ctx.fillStyle = '#14532c';
+  ctx.fillStyle = '#1f7a40';
   ctx.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 900; i += 1) {
-    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.05)';
-    ctx.fillRect(Math.random() * 512, Math.random() * 512, 3, 3);
+  for (let i = 0; i < 1100; i += 1) {
+    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.06)';
+    ctx.fillRect(Math.random() * 512, Math.random() * 512, 2 + Math.random() * 4, 2 + Math.random() * 4);
   }
+  const vignette = ctx.createRadialGradient(256, 256, 120, 256, 256, 300);
+  vignette.addColorStop(0, 'rgba(255,255,255,0)');
+  vignette.addColorStop(1, 'rgba(0,0,0,0.16)');
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, 512, 512);
   return el;
 }
