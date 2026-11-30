@@ -13,9 +13,11 @@
     "icons": "python3 tools/make-icons.py",
     "shots": "node tools/shots-prod.mjs",
     "ios:sync": "node tools/make-www.mjs && npx cap sync ios",
+    "android:sync": "node tools/make-www.mjs && npx cap sync android",
     "verify:ios": "node tools/verify-ios-project.mjs"
   },
   "dependencies": {
+    "@capacitor/android": "8.6.2",
     "@capacitor/core": "8.6.2",
     "@capacitor/ios": "8.6.2"
   },

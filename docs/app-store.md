@@ -12,7 +12,7 @@
 - 日本語:
   `世界32か国（無料16 + PRO16）から自分の国を選び、4つのコースと8秒の制限時間で読み合うPK対決。ゴールネットが揺れる3Dスタジアム、国別の歓声、5人＋サドンデスのPKスコアボード。能力差ゼロ、純粋な心理戦です。`
 - English:
-  `Pick one of 16 nations and win the shootout with four corners and seven seconds of nerve. A 3D stadium with swaying nets, national crowds, five kickers and sudden death. No stat gaps — pure mind games.`
+  `Pick from 32 nations and win the shootout with 4 corners and 8 seconds of nerve. 3D stadium, swaying nets, QR Invite Duel for friends without the app. Pure mind games.`
 
 ## 説明文（日本語・4000文字以内）
 
@@ -57,6 +57,7 @@
 ■ そのほか
 ・12言語対応（日本語・英語・簡体字・繁体字・韓国語・スペイン語・ポルトガル語・
   フランス語・ドイツ語・イタリア語・タイ語・インドネシア語）
+・QRコード招待対戦（アプリ未導入の相手ともブラウザで1試合対戦可能）
 ・音・BGM・バイブの個別ON/OFF
 ・文字サイズ 標準／大／特大
 ・オープニング（3秒・スキップ可）
@@ -66,9 +67,50 @@
 一切関係ありません。商標・ロゴはすべてオリジナルです。
 ```
 
+## 説明文（English・4000文字以内）
+
+```
+SHOOTOUT 4 is a 4-corner, turn-based penalty shootout duel set in the fictional International Penalty Kick Shootout Federation (IPKSF) World Tournament.
+
+■ Simple Rules, Deep Mind Games
+The goal is divided into four corners: Top-Left, Top-Right, Bottom-Left, and Bottom-Right.
+Choose where to aim or dive and lock in within 8 seconds.
+Both players decide simultaneously. Same corner = SAVE! Different corner = GOAL!
+If tied after 5 kicks each, sudden death begins from kick 6.
+
+■ 3D Stadium & Broadcast Atmosphere
+Switch between Day and Night stadium lighting, watch the 3D goal net ripple, and celebrate with confetti and national crowd chants. All 5 kickers and the goalkeeper appear in 3D wearing your selected kit and boots.
+
+■ 32 Nations & QR Invite Duel
+Pick from 32 national teams (16 Free + 16 PRO) and 4 CPU difficulty levels.
+Use QR Invite Duel to challenge any friend — even if they don't have the app installed, they can scan your QR code and play one full match right in their mobile web browser.
+
+■ Fair Play — Zero Stat Gaps
+Kits, boots, and IPKSF PRO membership never alter player stats or win rates by even 1%. Every match comes down to pure mind games.
+
+■ IPKSF PRO (One-Time Purchase)
+- World Ranked Matches & Monthly Leaderboard
+- Friend Room Codes
+- Full Locker Access (10 Kits & 6 Boots + 16 Extra Nations)
+* Non-consumable one-time purchase. No subscriptions or ads.
+
+■ Also Included
+- 12 Languages (EN, JA, ZH-Hans, ZH-Hant, KO, ES, PT, FR, DE, IT, TH, ID)
+- Individual Sound / BGM / Haptics toggles
+- Text Size: Standard / Large / Extra Large
+- Match stats, rules, and privacy policy
+
+* IPKSF is a fictional organization. All team emblems and logos are original.
+```
+
 ## キーワード（100文字以内、カンマ区切り）
 ```
 PK,サッカー,点PK,シュート,キーパー,心理戦,スポーツ,対戦,世界大会,読み合い,4択,サドンデス
+```
+
+## Keywords（English・100文字以内、カンマ区切り）
+```
+penalty,shootout,soccer,football,keeper,mind games,duel,sports,pvp,world cup,4 corners,sudden death
 ```
 
 ## カテゴリ

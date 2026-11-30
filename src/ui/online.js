@@ -1,11 +1,14 @@
 /** SHOOTOUT 4 — 通信対戦のロビー・ランキング */
 
+import { CONFIG } from '../config.js';
 import { getCountry, countryName } from '../core/countries.js';
+import { renderQrSvg } from '../core/qr.js';
 import { flag, icon, esc, screenShell } from './layout.js';
 
 export function onlineView({ t, entitled, language, state = {}, registered = false, officialCountry = null }) {
-  const { mode = 'menu', scope = 'domestic', code = '', status = '', opponent = null, searching = false } = state;
+  const { mode = 'menu', scope = 'domestic', code = '', status = '', opponent = null, searching = false, qrMode = false } = state;
   const quickDisabled = scope === 'world' && !entitled;
+  const qrUrl = qrMode && code ? `${CONFIG.qrBaseUrl}?qr=${encodeURIComponent(code)}` : '';
   return screenShell({
     title: t('onlineTitle'),
     back: 'home',
@@ -46,9 +49,23 @@ export function onlineView({ t, entitled, language, state = {}, registered = fal
         <p class="mini">${esc(t('roomCode'))}: 4〜6${language === 'ja' ? '文字' : ' chars'} · A–Z / 0–9</p>
       </section>
 
+      <section class="panel" data-testid="qr-invite-panel">
+        <h2 class="section-title">${esc(t('qrInviteTitle'))}</h2>
+        <p class="mini">${esc(t('qrInviteDesc'))}</p>
+        <button class="btn btn--gold btn--block" data-action="create-qr" data-testid="create-qr">
+          ${icon('users')}<span>${esc(t('qrCreateBtn'))}</span>
+        </button>
+      </section>
+
       ${searching ? `<section class="searching" aria-live="polite">
         <div class="spinner" aria-hidden="true"></div>
         <p>${esc(t('searching'))}<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></p>
+        ${qrMode && qrUrl ? `<div class="qrbox" data-testid="qr-box">
+          <div class="qrbox__svg">${renderQrSvg(qrUrl, { sizePx: 196 })}</div>
+          <p class="mini">${esc(t('qrScanHint'))}</p>
+          <p class="qrbox__url">${esc(qrUrl)}</p>
+          <button class="btn btn--ghost btn--small" data-action="copy-qr-url" data-testid="copy-qr-url">${icon('copy')}<span>${esc(t('qrShareUrl'))}</span></button>
+        </div>` : ''}
         ${code ? `<p class="searching__code">${esc(t('roomCode'))}: <b data-testid="room-code-value">${esc(code)}</b>
           <button class="iconbtn iconbtn--small" data-action="copy-code" aria-label="${esc(t('copyCode'))}">${icon('copy')}</button></p>` : ''}
         <button class="btn btn--ghost" data-action="cancel-search">${esc(t('cancelSearch'))}</button>
@@ -68,6 +85,35 @@ export function onlineView({ t, entitled, language, state = {}, registered = fal
       <p class="mini mini--center">${esc(t('proFair'))}</p>
     `,
   });
+}
+
+export function qrGuestView({ t, code = '', nickname = 'GUEST', connecting = false, opponent = null, status = '', language = 'ja' }) {
+  return `<div class="qrguest" data-testid="qr-guest-screen">
+    <div class="qrguest__card">
+      <span class="home__badge">${esc(CONFIG.brand)} · QR</span>
+      <h1 class="qrguest__title">${esc(t('qrGuestTitle'))}</h1>
+      <p class="mini">${esc(t('qrGuestDesc'))}</p>
+      <p class="searching__code">${esc(t('roomCode'))}: <b>${esc(code)}</b></p>
+
+      ${opponent ? `<div class="opponent">
+        <span class="opponent__label">${esc(t('opponentFound'))}</span>
+        <div class="opponent__card">
+          ${flag(opponent.countryCode || 'JP', 'flag flag--lg')}
+          <div><b>${esc(opponent.nickname || 'HOST')}</b><small>${esc(countryName(opponent.countryCode || 'JP', language))}</small></div>
+        </div>
+        <button class="btn btn--primary btn--block" data-action="online-start" data-testid="qr-guest-start">${esc(t('startMatch'))}</button>
+      </div>` : connecting ? `<div class="searching" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>${esc(t('qrGuestConnecting'))}</p>
+      </div>` : `<div class="qrguest__form">
+        <label class="mini" for="qr-guest-nick">${esc(t('qrGuestName'))}</label>
+        <input id="qr-guest-nick" class="codeinput qrguest__input" maxlength="16" value="${esc(nickname)}" placeholder="GUEST">
+        <button class="btn btn--primary btn--xl" data-action="qr-guest-join" data-testid="qr-guest-join">${esc(t('qrGuestJoin'))}</button>
+      </div>`}
+
+      ${status ? `<p class="status" role="status" aria-live="polite">${esc(status)}</p>` : ''}
+    </div>
+  </div>`;
 }
 
 export function rankView({ t, table = [], entitled, language, status = '', tab = 'total', scope = 'domestic', season = null, you = null, medal = null }) {

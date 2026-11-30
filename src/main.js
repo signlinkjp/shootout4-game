@@ -57,7 +57,7 @@ import { renderResultCard, resultCardFile } from './ui/result-card.js';
 import { lockerView } from './ui/locker.js';
 import { registerView } from './ui/register.js';
 import { proView } from './ui/pro.js';
-import { onlineView, rankView } from './ui/online.js';
+import { onlineView, rankView, qrGuestView } from './ui/online.js';
 import { settingsView, statsView, rulesView, privacyView, openingView, quickSettingsView } from './ui/misc.js';
 import { $, $$, esc, icon } from './ui/layout.js';
 
@@ -87,7 +87,8 @@ let stadium = null;
 let match = null;
 let session = null;
 let client = null;
-let online = { mode: 'menu', scope: 'domestic', code: '', status: '', opponent: null, searching: false, room: '', rankTab: 'total' };
+let online = { mode: 'menu', scope: 'domestic', code: '', status: '', opponent: null, searching: false, qrMode: false, room: '', rankTab: 'total' };
+let qrGuest = { active: false, code: '', connecting: false, nickname: 'GUEST' };
 /* Build 11: 組んだ（paired）から試合開始までの予約。相手が抜けたら必ず取り消す */
 let pendingStart = null;
 let pendingRoom = '';
@@ -150,11 +151,13 @@ function currentView() {
         t, prefs, state: match.state, language: prefs.language,
         online: Boolean(match.online), roomLabel: match.online ? online.code : '',
         kickerFor: kickerInfo,
+        qrGuest: qrGuest.active,
       });
     case 'result':
       return resultView({
         t, state: match.state, record, language: prefs.language, prefs,
         online: Boolean(match.online), kickerFor: kickerInfo,
+        qrGuest: qrGuest.active,
       });
     case 'locker':
       return lockerView({
@@ -168,6 +171,11 @@ function currentView() {
       return proView({ t, entitled, language: prefs.language, diagnostic: proDiagState, price: proPrice });
     case 'online':
       return onlineView({ t, entitled, language: prefs.language, state: online, registered: isRegistered(registration), officialCountry: officialCountry(registration, prefs.country) });
+    case 'qrguest':
+      return qrGuestView({
+        t, code: qrGuest.code, nickname: qrGuest.nickname, connecting: qrGuest.connecting,
+        opponent: online.opponent, status: online.status, language: prefs.language,
+      });
     case 'rank': {
       const tab = TABS.includes(online.rankTab) ? online.rankTab : 'total';
       refreshStandingPeriods();
@@ -251,6 +259,9 @@ function disposeLockerPreview() {
 }
 
 function go(next) {
+  if (qrGuest.active && !['qrguest', 'match', 'result'].includes(next)) {
+    return;
+  }
   if (screen === 'match' && next !== 'match') {
     stopRound();
     disposeStadium();
@@ -958,7 +969,8 @@ function handleOnlineEvent(event) {
       online.opponent = event.opponent;
       online.searching = false;
       online.status = '';
-      if (screen === 'online') render();
+      qrGuest.connecting = false;
+      if (screen === 'online' || screen === 'qrguest') render();
       /* Build 11: この試合の部屋名を覚えておき、別の試合にすり替わっていないか見る */
       clearPendingStart();
       pendingRoom = event.room || (session && session.matchName) || '';
@@ -1016,11 +1028,12 @@ function handleOnlineEvent(event) {
        * Build 11: 組んだ直後（試合開始前の1100ms）に相手が抜けた場合。
        * ここで消さないと、死んだ試合へ遷移してフリーズしたように見えた。
        */
-      if (wasPending || screen === 'online') {
+      if (wasPending || screen === 'online' || screen === 'qrguest') {
         online.opponent = null;
         online.searching = false;
+        qrGuest.connecting = false;
         online.status = t('opponentLeft');
-        if (screen === 'online') render();
+        if (screen === 'online' || screen === 'qrguest') render();
       }
       break;
     }
@@ -1033,8 +1046,9 @@ function handleOnlineEvent(event) {
       break;
     case 'error':
       online.searching = false;
+      qrGuest.connecting = false;
       online.status = event.reason === 'pro-world' ? t('onlineProRequired') : t('connectionError');
-      if (screen === 'online') render();
+      if (screen === 'online' || screen === 'qrguest') render();
       break;
     case 'rank':
       rankRows = event.rows || [];
@@ -1092,9 +1106,50 @@ function createRoom() {
   }
   const code = randomCode();
   online.code = code;
+  online.qrMode = false;
   ensureSession();
   clearPendingStart();
   session.joinRoom({ code, profile: onlineProfile() });
+  online.searching = true;
+  online.opponent = null;
+  online.status = '';
+  render();
+}
+
+function createQrRoom() {
+  if (!onlineConfigured()) {
+    online.status = t('onlineNotConfigured');
+    render();
+    return;
+  }
+  const code = randomCode();
+  online.code = code;
+  online.qrMode = true;
+  ensureSession();
+  clearPendingStart();
+  session.joinRoom({ code, profile: onlineProfile() });
+  online.searching = true;
+  online.opponent = null;
+  online.status = '';
+  render();
+}
+
+function joinQrAsGuest(nickname) {
+  const clean = (nickname || 'GUEST').trim().slice(0, 12) || 'GUEST';
+  qrGuest.nickname = clean;
+  if (!onlineConfigured()) {
+    online.status = t('onlineNotConfigured');
+    render();
+    return;
+  }
+  qrGuest.connecting = true;
+  online.code = qrGuest.code;
+  ensureSession();
+  clearPendingStart();
+  session.joinRoom({
+    code: qrGuest.code,
+    profile: { ...onlineProfile(), nickname: clean },
+  });
   online.searching = true;
   online.opponent = null;
   online.status = '';
@@ -1132,6 +1187,7 @@ function cancelSearch() {
   clearPendingStart();
   if (session) session.leave({ bye: false });
   online.searching = false;
+  online.qrMode = false;
   online.opponent = null;
   online.status = '';
   render();
@@ -1690,6 +1746,15 @@ function onAppVisible() {
 
 async function boot() {
   applyTheme();
+  const qrParam = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('qr') : null;
+  if (qrParam && qrParam.trim()) {
+    qrGuest.active = true;
+    qrGuest.code = qrParam.trim().toUpperCase().slice(0, 12);
+    screen = 'qrguest';
+    render();
+    localizeCountryName();
+    return;
+  }
   render();
   localizeCountryName();
   showOpening(false);
@@ -1998,6 +2063,21 @@ app.addEventListener('click', async (event) => {
       joinRoom(input ? input.value : online.code);
       break;
     }
+    case 'create-qr':
+      createQrRoom();
+      break;
+    case 'qr-guest-join': {
+      const input = $('#qr-guest-nick');
+      joinQrAsGuest(input ? input.value : qrGuest.nickname);
+      break;
+    }
+    case 'copy-qr-url':
+      try {
+        const url = `${CONFIG.qrBaseUrl}?qr=${encodeURIComponent(online.code)}`;
+        await navigator.clipboard.writeText(url);
+        toast(t('qrUrlCopied'));
+      } catch {}
+      break;
     case 'copy-code':
       try {
         await navigator.clipboard.writeText(online.code);

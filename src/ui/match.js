@@ -83,7 +83,7 @@ function emoteTray(t) {
   </div>`;
 }
 
-export function matchView({ t, prefs, state, language, online = false, roomLabel = '', kickerFor = null }) {
+export function matchView({ t, prefs, state, language, online = false, roomLabel = '', kickerFor = null, qrGuest = false }) {
   const me = getCountry(prefs.country);
   const oppCode = prefs.opponent || 'BR';
   const opp = getCountry(oppCode);
@@ -94,7 +94,7 @@ export function matchView({ t, prefs, state, language, online = false, roomLabel
 
   return `<div class="match">
     <header class="hud">
-      <button class="iconbtn iconbtn--small" data-action="quit" aria-label="${esc(t('home'))}">${icon('back')}</button>
+      ${qrGuest ? `<span></span>` : `<button class="iconbtn iconbtn--small" data-action="quit" aria-label="${esc(t('home'))}">${icon('back')}</button>`}
       <div class="hud__team hud__team--me">
         ${flag(me.code, 'flag flag--sm')}
         <span class="hud__name">${esc(countryName(me.code, language))}</span>
@@ -144,8 +144,8 @@ export function matchView({ t, prefs, state, language, online = false, roomLabel
             aria-pressed="${prefs.sound || prefs.bgm ? 'true' : 'false'}" aria-label="${esc(t('soundToggle'))}" title="${esc(t('soundToggle'))}">
             ${icon(prefs.sound || prefs.bgm ? 'sound' : 'soundOff')}
           </button>
-          <button type="button" class="iconbtn iconbtn--small stage__tool" data-action="match-settings" data-testid="match-settings"
-            aria-label="${esc(t('settings'))}" title="${esc(t('settings'))}">${icon('gear')}</button>
+          ${qrGuest ? '' : `<button type="button" class="iconbtn iconbtn--small stage__tool" data-action="match-settings" data-testid="match-settings"
+            aria-label="${esc(t('settings'))}" title="${esc(t('settings'))}">${icon('gear')}</button>`}
         </div>
       </div>
       <div class="handover" id="handover" hidden data-testid="handover">
@@ -218,7 +218,7 @@ function logRow({ t, event, index, mine, meCode, oppCode, kickerFor, language })
 /* 文面は Build 9 から core/share.js（結果カードと同じ場所）に移した。ここからも使える。 */
 export { buildShareText } from '../core/share.js';
 
-export function resultView({ t, state, record, language, prefs, online = false, kickerFor = null }) {
+export function resultView({ t, state, record, language, prefs, online = false, kickerFor = null, qrGuest = false }) {
   const me = getCountry(prefs.country);
   const oppCode = prefs.opponent || 'BR';
   const win = state.winner === 'me';
@@ -267,10 +267,13 @@ export function resultView({ t, state, record, language, prefs, online = false, 
       <div><span>${esc(t('winRate'))}</span><b>${record.played ? Math.round((record.wins / record.played) * 100) : 0}%</b></div>
     </div>
 
-    <div class="result__actions">
+    ${qrGuest ? `<div class="result__ended" data-testid="qr-guest-ended">
+      <b>${esc(t('qrGuestEndedTitle'))}</b>
+      <p>${esc(t('qrGuestEndedDesc'))}</p>
+    </div>` : `<div class="result__actions">
       <button class="btn btn--primary btn--xl" data-action="rematch" data-testid="rematch">${icon('play')}<span>${esc(t('rematch'))}</span></button>
       <button class="btn btn--ghost" data-action="share-result" data-testid="share-result">${icon('share')}<span>${esc(t('shareResult'))}</span></button>
       <button class="btn btn--ghost" data-action="home">${esc(t('backHome'))}</button>
-    </div>
+    </div>`}
   </div>`;
 }
