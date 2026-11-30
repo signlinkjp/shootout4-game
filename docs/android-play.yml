@@ -37,6 +37,7 @@ jobs:
 
       - name: Generate Android App Icons
         run: |
+          python3 -m pip install --quiet --break-system-packages pillow || sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil
           python3 - <<'PY'
           from PIL import Image
           import os
