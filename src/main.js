@@ -207,6 +207,7 @@ function render() {
   if (screen === 'match') {
     updateTimer(CONFIG.roundSeconds * 1000, CONFIG.roundSeconds * 1000);
     attachStage();
+    attachGoalTap();
     attachKeeperDrag();
     updateBoard();
     updateHud();
@@ -495,6 +496,33 @@ function updateKeeperControls() {
   /* Build 5: 「映っている画面のままの向きで選ぶ」短い案内も、キーパーの番だけ出す */
   const hint = $('#dir-hint');
   if (hint) hint.hidden = !active;
+  /* Build 15: ゴール直接タップの案内は、蹴る番（キッカー）のときだけ出す。
+     3Dが使えない環境（2Dの簡易ピッチ）ではタップで選べないので出さない */
+  const tapHint = $('#goal-tap-hint');
+  if (tapHint) {
+    tapHint.hidden = !(match && match.role === 'shoot' && !match.confirmed && !match.handover && Boolean(stadium));
+  }
+}
+
+/**
+ * Build 15: 3Dスタジアムのゴール（🥅）を直接タップして方向を選ぶ。
+ * 蹴る番（キッカー）のときだけ反応する（キーパーは左右の駆け引きと4方向ボタン）。
+ * 決定後・交代のワンクッション中・キックの演出中は、従来のボタンと同じく受け付けない。
+ */
+function attachGoalTap() {
+  const canvas = $('#scene');
+  if (!canvas) return;
+  canvas.addEventListener('pointerdown', (event) => {
+    if (!match || screen !== 'match' || match.role !== 'shoot') return;
+    if (match.confirmed || match.handover) return;
+    if (!stadium || (stadium.state && stadium.state.busy)) return;
+    const dir = stadium.pickGoalZone(event.clientX, event.clientY);
+    if (!dir) return;
+    event.preventDefault();
+    unlockAudio();
+    configureAudio(prefs);
+    selectDirection(dir);
+  });
 }
 
 function startTimer(remaining = CONFIG.roundSeconds * 1000) {
@@ -2336,6 +2364,9 @@ window.__SHOOTOUT__ = {
   get online() { return { ...online, configured: onlineConfigured() }; },
   get ranking() { return rankRows.map((row) => ({ ...row })); },
   stadium: () => (stadium ? stadium.snapshot() : { available: false }),
+  /* Build 15: ゴールの4象限が画面のどこに見えているか（タップ検証用・client 座標） */
+  goalPoints: () => (stadium ? stadium.goalScreenPoints() : null),
+  goalZoneAt: (x, y) => (stadium ? stadium.pickGoalZone(x, y) : null),
   hero: () => stadium && stadium.setHeroCamera(),
   hide: (what) => stadium && stadium.debugHide(what),
   cam: (pos, look) => {

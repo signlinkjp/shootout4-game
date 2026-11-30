@@ -40,3 +40,51 @@ export function remoteKeeperOffset(offset) {
   if (!Number.isFinite(value)) return 0;
   return Math.max(-1, Math.min(1, value));
 }
+
+/* ------------------------------------------------------------------ *\
+ * ゴールの直接タップ（Build 15・蹴る側だけ）
+ *
+ * 4方向ボタンに加えて、3Dスタジアムのゴール（🥅）の狙いたい場所を直接タップしても
+ * 同じ方向を選べるようにする。タップ位置 → ゴール面（z = GOAL_Z）のワールド座標 →
+ * 画面の4象限、の順に決める純粋な計算だけをここに置く（3Dの投影は stadium.js）。
+ *
+ * ゴールの外側を押したときは選ばない。ただしポストの外・クロスバーの上にも
+ * 少しゆとりを持たせる（指で狙いやすいように）。
+ *
+ * キーパーの画面はキッカーと向かい合うので向きが反転するが、キーパーは左右の
+ * 駆け引き（指でキーパーを動かす）を優先するため、直接タップは蹴る側だけの機能。
+ * ------------------------------------------------------------------ */
+
+/** ゴール直接タップの判定に足すゆとり（メートル） */
+export const GOAL_PICK_MARGIN = Object.freeze({ side: 0.85, top: 0.85, bottom: 0.55 });
+
+/** 画面のタップ位置（clientX / clientY）→ 正規化デバイス座標（-1〜1） */
+export function clientToNdc(clientX, clientY, rect) {
+  const left = Number(rect && rect.left) || 0;
+  const top = Number(rect && rect.top) || 0;
+  const width = Number(rect && rect.width);
+  const height = Number(rect && rect.height);
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null;
+  const x = ((Number(clientX) - left) / width) * 2 - 1;
+  const y = -(((Number(clientY) - top) / height) * 2 - 1);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  return { x, y };
+}
+
+/**
+ * ゴール面上の点（ワールド座標の x / y、蹴る側のカメラから見た座標）→ 4方向。
+ * ゴールの外（ゆとりを含む）なら null。
+ *   x < 0 が画面の左、y が高いほど上（蹴る側は +Z から -Z を見るので画面の向きと同じ）。
+ */
+export function goalZoneFromWorld(point, { halfWidth = 3.66, height = 2.44, margin = GOAL_PICK_MARGIN } = {}) {
+  if (!point || typeof point !== 'object') return null;
+  const x = Number(point.x);
+  const y = Number(point.y);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  const side = Number(margin && margin.side) || 0;
+  const top = Number(margin && margin.top) || 0;
+  const bottom = Number(margin && margin.bottom) || 0;
+  if (Math.abs(x) > halfWidth + side) return null;
+  if (y > height + top || y < -bottom) return null;
+  return `${y > height / 2 ? 'T' : 'B'}${x < 0 ? 'L' : 'R'}`;
+}

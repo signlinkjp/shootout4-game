@@ -138,6 +138,8 @@ export function matchView({ t, prefs, state, language, online = false, roomLabel
           </span>
           <!-- Build 5: キーパーの番だけ、方向の選び方（映っている画面のまま）を小さく添える -->
           <p class="dirhint" id="dir-hint" data-testid="keeper-dir-hint" hidden>${esc(t('keeperDirHint'))}</p>
+          <!-- Build 15: 蹴る番だけ、ゴールを直接タップしても選べることを小さく添える -->
+          <p class="dirhint" id="goal-tap-hint" data-testid="goal-tap-hint" hidden><span aria-hidden="true">🥅</span> ${esc(t('goalTapHint'))}</p>
         </div>
         <div class="stage__tools">
           <button type="button" class="iconbtn iconbtn--small stage__tool" data-action="toggle-sound" data-testid="match-sound"

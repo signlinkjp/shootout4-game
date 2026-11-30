@@ -71,7 +71,7 @@ jobs:
           gradle_path = "android/app/build.gradle"
           with open(gradle_path, "r", encoding="utf-8") as f:
               txt = f.read()
-          txt = re.sub(r'versionCode\s+\d+', 'versionCode 14', txt)
+          txt = re.sub(r'versionCode\s+\d+', 'versionCode 15', txt)
           txt = re.sub(r'versionName\s+"[^"]+"', 'versionName "1.0.0"', txt)
           with open(gradle_path, "w", encoding="utf-8") as f:
               f.write(txt)

@@ -25,6 +25,8 @@
 相手も同時に選んでいて、両方が決まった瞬間に結果が出ます。
 同じ方向ならセーブ、違えばゴール。5本ずつ蹴って同点なら、6本目からサドンデス。
 残りの本数で追いつけなくなった時点で試合は終わります。
+蹴るときは、4方向ボタンだけでなく、ゴール（🥅）の狙いたい場所を直接タップしても選べます
+（キーパーのときは、左右の駆け引きと4方向ボタンで選びます）。
 
 ■ 迫力の3Dスタジアム
 デイとナイターを切り替えられる3Dスタジアムで、立体ゴールのネットが揺れ、
@@ -75,6 +77,8 @@ SHOOTOUT 4 is a 4-corner, turn-based penalty shootout duel set in the fictional 
 ■ Simple Rules, Deep Mind Games
 The goal is divided into four corners: Top-Left, Top-Right, Bottom-Left, and Bottom-Right.
 Choose where to aim or dive and lock in within 8 seconds.
+As the kicker you can also tap the spot you want on the goal (🥅) itself instead of the four buttons;
+as the keeper you use the four buttons and the sideways step.
 Both players decide simultaneously. Same corner = SAVE! Different corner = GOAL!
 If tied after 5 kicks each, sudden death begins from kick 6.
 

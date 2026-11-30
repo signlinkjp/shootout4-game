@@ -34,16 +34,16 @@ const read = (path) => readFileSync(resolve(ROOT, path), 'utf8');
  * 1. ビルド番号
  * ------------------------------------------------------------------ */
 
-test('Build 14 / v1.0.0 が全ファイルで揃っている', () => {
+test('Build 15 / v1.0.0 が全ファイルで揃っている', () => {
   assert.equal(CONFIG.version, '1.0.0');
-  assert.equal(CONFIG.build, 14);
+  assert.equal(CONFIG.build, 15);
   const pbx = read('ios/App/App.xcodeproj/project.pbxproj');
-  assert.deepEqual([...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((m) => m[1]), ['14', '14']);
-  assert.match(read('package.json'), /Build 14/);
-  assert.match(read('README.md'), /Build 14/);
-  assert.match(read('README.md'), /v1\.0\.0 \/ Build 14/);
-  assert.match(read('docs/ios-testflight.yml'), /TestFlight Build 14/);
-  assert.match(read('docs/testflight-setup.md'), /\*\*14\*\*/);
+  assert.deepEqual([...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((m) => m[1]), ['15', '15']);
+  assert.match(read('package.json'), /Build 15/);
+  assert.match(read('README.md'), /Build 15/);
+  assert.match(read('README.md'), /v1\.0\.0 \/ Build 15/);
+  assert.match(read('docs/ios-testflight.yml'), /TestFlight Build 15/);
+  assert.match(read('docs/testflight-setup.md'), /\*\*15\*\*/);
 });
 
 /* ------------------------------------------------------------------ *\

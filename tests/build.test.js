@@ -29,24 +29,24 @@ function pngHeader(path) {
   };
 }
 
-test('Build 14 / v1.0.0 に全ファイルのビルド番号が揃っている', () => {
+test('Build 15 / v1.0.0 に全ファイルのビルド番号が揃っている', () => {
   assert.equal(CONFIG.version, '1.0.0');
-  assert.equal(CONFIG.build, 14);
+  assert.equal(CONFIG.build, 15);
 
   const pbx = read('ios/App/App.xcodeproj/project.pbxproj');
   const builds = [...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((match) => match[1]);
-  assert.deepEqual(builds, ['14', '14']);
+  assert.deepEqual(builds, ['15', '15']);
   assert.equal((pbx.match(/MARKETING_VERSION = 1\.0\.0;/g) || []).length, 2);
 
   const pkg = JSON.parse(read('package.json'));
   assert.equal(pkg.version, '1.0.0');
-  assert.match(pkg.description, /Build 14/);
+  assert.match(pkg.description, /Build 15/);
 
-  assert.match(read('src/config.js'), /build: 14/);
+  assert.match(read('src/config.js'), /build: 15/);
   assert.match(read('src/ui/home.js'), /V\$\{CONFIG\.version\} · BUILD \$\{CONFIG\.build\}/);
   assert.match(read('src/ui/misc.js'), /BUILD \$\{CONFIG\.build\}/);
-  assert.match(read('README.md'), /Build 14/);
-  assert.match(read('docs/testflight-setup.md'), /\*\*14\*\*/);
+  assert.match(read('README.md'), /Build 15/);
+  assert.match(read('docs/testflight-setup.md'), /\*\*15\*\*/);
 });
 
 test('Build 14: PRO の「テスト購入」注記（proMockNote）は12言語とも削除され、PRO 画面にも設定画面にも出ない', () => {
@@ -92,11 +92,11 @@ test('アイコンは IPKSF 公式エンブレムで、iOS と assets が同一�
   }
 });
 
-test('配布用 www/ が作れて、ビルド14のアイコンとコードが同期している', async () => {
+test('配布用 www/ が作れて、ビルド15のアイコンとコードが同期している', async () => {
   await makeWww();
   const wwwIcon = pngHeader('www/assets/icon-1024.png');
   assert.equal(wwwIcon.hash, pngHeader('assets/icon-1024.png').hash);
-  assert.match(read('www/src/config.js'), /build: 14/);
+  assert.match(read('www/src/config.js'), /build: 15/);
   assert.match(read('www/src/three/characters.js'), /buildCharacter/);
   assert.match(read('www/src/core/registration.js'), /IPKSF/);
   assert.match(read('www/src/core/ranking.js'), /pointsFor/);

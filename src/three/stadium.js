@@ -12,6 +12,7 @@
 
 import * as THREE from '../../vendor/three.module.min.js';
 import { ZONES } from '../core/rules.js';
+import { clientToNdc, goalZoneFromWorld } from '../core/controls.js';
 import { shirtSpec, shortsSpec, socksSpec, bootSpec } from '../core/skins.js';
 import {
   buildCharacter, applyLook, setFooted, setHair, poseKick, poseIdle, resetPose,
@@ -1288,6 +1289,47 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
     camera.updateProjectionMatrix();
   }
 
+  /* ------------------------------------------------------------------ *\
+   * Build 15: ゴールの直接タップ（蹴る側の画面）
+   *   タップ位置からカメラのレイを飛ばし、ゴール面（z = GOAL_Z）に当たった点を
+   *   4象限へ分ける。ポストの外・クロスバーの上にも少しゆとりを持たせる。
+   *   ゴールの外を押したときは null を返し、4方向ボタンと同じ選択はしない。
+   * ------------------------------------------------------------------ */
+
+  const goalPickPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -GOAL_Z);
+  const goalPickRay = new THREE.Raycaster();
+  const goalPickNdc = new THREE.Vector2();
+  const goalPickHit = new THREE.Vector3();
+
+  function pickGoalZone(clientX, clientY) {
+    if (disposed) return null;
+    const ndc = clientToNdc(clientX, clientY, canvas.getBoundingClientRect());
+    if (!ndc) return null;
+    goalPickNdc.set(ndc.x, ndc.y);
+    camera.updateMatrixWorld();
+    goalPickRay.setFromCamera(goalPickNdc, camera);
+    if (!goalPickRay.ray.intersectPlane(goalPickPlane, goalPickHit)) return null;
+    return goalZoneFromWorld(
+      { x: goalPickHit.x, y: goalPickHit.y },
+      { halfWidth: GOAL_HALF, height: GOAL_HEIGHT },
+    );
+  }
+
+  /** 検証用: ゴールの4象限の狙いどころが、いまの画面のどこに見えているか（client 座標） */
+  function goalScreenPoints() {
+    const rect = canvas.getBoundingClientRect();
+    const out = {};
+    ['TL', 'TR', 'BL', 'BR'].forEach((dir) => {
+      const point = zonePoint(dir);
+      const projected = new THREE.Vector3(point.x, point.y, GOAL_Z).project(camera);
+      out[dir] = {
+        x: rect.left + ((projected.x + 1) / 2) * rect.width,
+        y: rect.top + ((1 - projected.y) / 2) * rect.height,
+      };
+    });
+    return out;
+  }
+
   let raf = 0;
   let disposed = false;
   function loop() {
@@ -1389,6 +1431,8 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
     },
     prepareKick,
     kick,
+    pickGoalZone,
+    goalScreenPoints,
     reset: resetPositions,
     resize,
     dispose,
