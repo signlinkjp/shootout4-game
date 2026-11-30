@@ -41,7 +41,7 @@ test('Build 14 / v1.0.0 が全ファイルで揃っている', () => {
   assert.match(read('package.json'), /Build 14/);
   assert.match(read('src/config.js'), /build: 14/);
   assert.match(read('README.md'), /v1\.0\.0 \/ Build 14/);
-  assert.match(read('docs/testflight-setup.md'), /\*\*13\*\*/);
+  assert.match(read('docs/testflight-setup.md'), /\*\*14\*\*/);
   assert.match(read('docs/ios-testflight.yml'), /TestFlight Build 14/);
 });
 

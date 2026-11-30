@@ -46,7 +46,7 @@ test('Build 14 / v1.0.0 に全ファイルのビルド番号が揃っている',
   assert.match(read('src/ui/home.js'), /V\$\{CONFIG\.version\} · BUILD \$\{CONFIG\.build\}/);
   assert.match(read('src/ui/misc.js'), /BUILD \$\{CONFIG\.build\}/);
   assert.match(read('README.md'), /Build 14/);
-  assert.match(read('docs/testflight-setup.md'), /\*\*13\*\*/);
+  assert.match(read('docs/testflight-setup.md'), /\*\*14\*\*/);
 });
 
 test('Build 14: PRO の「テスト購入」注記（proMockNote）は12言語とも削除され、PRO 画面にも設定画面にも出ない', () => {
