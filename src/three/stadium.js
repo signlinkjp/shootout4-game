@@ -76,7 +76,7 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxRatio));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.14;
   renderer.shadowMap.enabled = quality !== 'low';
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -129,12 +129,12 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
   sunGlow.position.set(-70, 70, 110);
   scene.add(sunGlow);
 
-  const hemi = new THREE.HemisphereLight(0xdceeff, 0x2e5d3a, 1.55);
+  const hemi = new THREE.HemisphereLight(0xeaf7ff, 0x3b7d43, 1.72);
   scene.add(hemi);
-  const ambient = new THREE.AmbientLight(0xffffff, 0.18);
+  const ambient = new THREE.AmbientLight(0xffffff, 0.22);
   scene.add(ambient);
 
-  const sun = new THREE.DirectionalLight(0xfff4de, 2.1);
+  const sun = new THREE.DirectionalLight(0xfff4de, 2.28);
   sun.position.set(-16, 26, 20);
   sun.castShadow = quality !== 'low';
   sun.shadow.mapSize.set(1024, 1024);
@@ -146,7 +146,7 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
   sun.shadow.camera.far = 90;
   sun.shadow.bias = -0.0007;
   sun.target.position.set(0, 0, -4);
-  const fill = new THREE.DirectionalLight(0xdfefff, 0.55);
+  const fill = new THREE.DirectionalLight(0xe7f6ff, 0.7);
   fill.position.set(6, 12, 14);
   scene.add(fill);
   scene.add(sun);
@@ -187,7 +187,7 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
   /* ランニングトラック */
   const track = new THREE.Mesh(
     new THREE.RingGeometry(24.4, 27.6, 88),
-    new THREE.MeshStandardMaterial({ color: 0x8f4034, roughness: 0.96 }),
+    new THREE.MeshStandardMaterial({ color: 0x2f5f8f, roughness: 0.96 }),
   );
   track.rotation.x = -Math.PI / 2;
   track.scale.set(1.5, 1, 1);
@@ -195,7 +195,7 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
   scene.add(track);
   const laneLine = new THREE.Mesh(
     new THREE.RingGeometry(25.8, 26.02, 88),
-    new THREE.MeshBasicMaterial({ color: 0xefe3d8, transparent: true, opacity: 0.45 }),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.38 }),
   );
   laneLine.rotation.x = -Math.PI / 2;
   laneLine.scale.set(1.5, 1, 1);
@@ -241,9 +241,9 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
   }
 
   const tiers = [
-    { inner: 25.2, outer: 30.4, yInner: 1.2, yOuter: 4.5, color: 0x445269, rows: 9, cols: 132 },
-    { inner: 30.8, outer: 36.6, yInner: 4.8, yOuter: 8.6, color: 0x3c4a60, rows: 9, cols: 148 },
-    { inner: 37.0, outer: 43.6, yInner: 8.9, yOuter: 13.2, color: 0x344156, rows: 10, cols: 164 },
+    { inner: 25.2, outer: 30.4, yInner: 1.2, yOuter: 4.5, color: 0x4f6682, rows: 9, cols: 132 },
+    { inner: 30.8, outer: 36.6, yInner: 4.8, yOuter: 8.6, color: 0x465d77, rows: 9, cols: 148 },
+    { inner: 37.0, outer: 43.6, yInner: 8.9, yOuter: 13.2, color: 0x41586f, rows: 10, cols: 164 },
   ];
   const crowdPoints = [];
   tiers.forEach((tier, tierIndex) => {
