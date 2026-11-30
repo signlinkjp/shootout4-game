@@ -84,15 +84,15 @@ test('月間・週間は期間が変わると0に戻り、総合と勝率（通�
 
 test('タブごとの集計: 古い期間の行は月間・週間では0として扱う', () => {
   const { standing } = addStandingResult(emptyStanding(NOW), { win: true, sudden: true, goals: 6, conceded: 5 }, NOW);
-  assert.equal(tallyFor(standing, 'total').points, 2);
-  assert.equal(tallyFor(standing, 'month').points, 2);
-  assert.equal(tallyFor(standing, 'week').points, 2);
-  assert.equal(tallyFor(standing, 'rate').points, 2, '勝率タブは通算の集計を見る');
+  assert.equal(tallyFor(standing, 'total', NOW).points, 2);
+  assert.equal(tallyFor(standing, 'month', NOW).points, 2);
+  assert.equal(tallyFor(standing, 'week', NOW).points, 2);
+  assert.equal(tallyFor(standing, 'rate', NOW).points, 2, '勝率タブは通算の集計を見る');
 
   const old = normalizeStanding({ total: { points: 9, wins: 3, losses: 0 }, month: { key: '2026-10', points: 9, wins: 3 }, week: { key: '2026-10-19', points: 9, wins: 3 } }, NOW);
-  assert.equal(tallyFor(old, 'total').points, 9);
-  assert.equal(tallyFor(old, 'month').points, 0);
-  assert.equal(tallyFor(old, 'week').points, 0);
+  assert.equal(tallyFor(old, 'total', NOW).points, 9);
+  assert.equal(tallyFor(old, 'month', NOW).points, 0);
+  assert.equal(tallyFor(old, 'week', NOW).points, 0);
 });
 
 test('壊れた保存値でも落ちない（負の数・文字列・欠損）', () => {
