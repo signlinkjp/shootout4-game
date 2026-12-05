@@ -445,13 +445,13 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
   /* ネットを支える後ろのフレーム（ポスト・クロスバーとつながる） */
   const frameMaterial = new THREE.MeshStandardMaterial({ color: 0xe9eef6, roughness: 0.42, metalness: 0.22 });
   const rearZ = GOAL_Z - 1.8;
-  const rearTop = 1.35;
+  const rearTop = GOAL_HEIGHT;
   [-1, 1].forEach((side) => {
     const backPost = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, rearTop, 10), frameMaterial);
     backPost.position.set(side * GOAL_HALF, rearTop / 2, rearZ);
     backPost.castShadow = true;
     scene.add(backPost);
-    /* 上の角から後ろの柱へ渡す斜めの棒 */
+    /* 前後の上角をつなぎ、天井と側面のネットを支える */
     const from = new THREE.Vector3(side * GOAL_HALF, GOAL_HEIGHT - 0.02, GOAL_Z);
     const to = new THREE.Vector3(side * GOAL_HALF, rearTop, rearZ);
     const length = from.distanceTo(to);
@@ -1254,7 +1254,8 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
     const footSide = (state.role === 'shoot' ? look.footed : look.oppFooted) === 'left' ? 1 : -1;
     const run = runUpFor(state.role === 'shoot' ? look.footed : look.oppFooted);
     /* フェーズ（0〜1）。3D選手は Mixamo のキック、手続き型は従来のポーズ */
-    const pose = Math.min(1, elapsed / (flight.runUp + 260));
+    // 足がボールに届く瞬間を助走の終端に合わせる。以後も振り抜きを続ける。
+    const pose = Math.min(1, elapsed * 0.45 / flight.runUp);
     if (shooter.userData.athlete) kickAthlete(shooter, pose);
     else poseKick(shooter, pose);
 
@@ -1264,10 +1265,12 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
       shooter.position.x = lerp(run.startX, run.plantX, p);
       shooter.rotation.y = run.facing;
     }
-    if (!flight.kicked) {
+    if (!flight.kicked && elapsed >= flight.runUp) {
       flight.kicked = true;
       if (flight.onImpact) flight.onImpact('kick');
     }
+
+    if (!flight.kicked) return; // 助走中はボールをスポットから動かさない
 
     const t = Math.min(1, (elapsed - flight.runUp) / flight.flightTime);
     const u = 1 - t;
