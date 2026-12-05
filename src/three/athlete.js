@@ -92,24 +92,6 @@ function boneMap(root) {
   return { bones, rest, root };
 }
 
-/** 低解像度にしてドット絵っぽくする（無料の「ブロック」スタイル用） */
-function pixelTexture(texture, size = 384) {
-  const source = texture.image;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const context = canvas.getContext('2d');
-  context.imageSmoothingEnabled = true;
-  context.drawImage(source, 0, 0, size, size);
-  const out = new THREE.CanvasTexture(canvas);
-  out.flipY = texture.flipY;
-  out.colorSpace = THREE.SRGBColorSpace;
-  out.magFilter = THREE.NearestFilter;
-  out.minFilter = THREE.NearestFilter;
-  out.generateMipmaps = false;
-  return out;
-}
-
 const _q = new THREE.Quaternion();
 const _v = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
@@ -224,7 +206,6 @@ export function setKit(group, colors = {}) {
   athlete.kitKey = key;
   if (!hasKitSources()) return false;
   let map = kitTexture(full, athlete.keeper);
-  if (athlete.retro) map = pixelTexture(map);
   group.traverse((object) => {
     if (!object.isMesh || !object.material || !object.material.map) return;
     if (object === athlete.numberPlate) return;
