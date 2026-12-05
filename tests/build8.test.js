@@ -32,15 +32,15 @@ const SFX = [
  * 1. ビルド番号
  * ------------------------------------------------------------------ */
 
-test('Build 16 / v1.0.0 が全ファイルで揃っている', () => {
-  assert.equal(CONFIG.version, '1.0.0');
+test('Build 16 / v1.0.1 が全ファイルで揃っている', () => {
+  assert.equal(CONFIG.version, '1.0.1');
   assert.equal(CONFIG.build, 16);
   const pbx = read('ios/App/App.xcodeproj/project.pbxproj');
   assert.deepEqual([...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((m) => m[1]), ['16', '16']);
-  assert.equal((pbx.match(/MARKETING_VERSION = 1\.0\.0;/g) || []).length, 2);
+  assert.equal((pbx.match(/MARKETING_VERSION = 1\.0\.1;/g) || []).length, 2);
   assert.match(read('package.json'), /Build 16/);
   assert.match(read('src/config.js'), /build: 16/);
-  assert.match(read('README.md'), /v1\.0\.0 \/ Build 16/);
+  assert.match(read('README.md'), /v1\.0\.1 \/ Build 16/);
   assert.match(read('docs/testflight-setup.md'), /\*\*16\*\*/);
   assert.match(read('docs/ios-testflight.yml'), /TestFlight Build 16/);
 });

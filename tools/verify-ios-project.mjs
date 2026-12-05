@@ -52,7 +52,7 @@ const buildNumbers = [...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map(
 const marketing = [...pbx.matchAll(/MARKETING_VERSION = ([0-9.]+);/g)].map((match) => match[1]);
 check('pbxproj: Bundle ID は jp.signlink.Shootout4', (pbx.match(/PRODUCT_BUNDLE_IDENTIFIER = jp\.signlink\.Shootout4;/g) || []).length === 2, pbx.match(/PRODUCT_BUNDLE_IDENTIFIER = [^;]+;/g));
 check('pbxproj: ビルド番号が2箇所で同じ正の整数', buildNumbers.length === 2 && new Set(buildNumbers).size === 1 && buildNumbers[0] > 0, buildNumbers);
-check('pbxproj: MARKETING_VERSION は 1.0.0', marketing.length === 2 && marketing.every((value) => value === '1.0.0'), marketing);
+check('pbxproj: MARKETING_VERSION は 1.0.1', marketing.length === 2 && marketing.every((value) => value === '1.0.1'), marketing);
 check('pbxproj: AppIcon の設定', /ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;/.test(pbx));
 
 /* ---------- Info.plist ---------- */

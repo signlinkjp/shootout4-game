@@ -20,7 +20,7 @@
 | 価格 | ¥300（App Store Connect で設定） |
 | 対応 | iPhone 縦持ちのみ / iOS 15 以上 |
 | ビルド番号 | `ios/App/App.xcodeproj/project.pbxproj` の `CURRENT_PROJECT_VERSION`（いま **16**） |
-| バージョン | `MARKETING_VERSION`（いま **1.0.0**） |
+| バージョン | `MARKETING_VERSION`（いま **1.0.1**） |
 
 ビルド番号はワークフローに書いてありません。**pbxproj の数字を上げるだけ**で Build 6, 7…になります。
 

@@ -29,17 +29,17 @@ function pngHeader(path) {
   };
 }
 
-test('Build 16 / v1.0.0 に全ファイルのビルド番号が揃っている', () => {
-  assert.equal(CONFIG.version, '1.0.0');
+test('Build 16 / v1.0.1 に全ファイルのビルド番号が揃っている', () => {
+  assert.equal(CONFIG.version, '1.0.1');
   assert.equal(CONFIG.build, 16);
 
   const pbx = read('ios/App/App.xcodeproj/project.pbxproj');
   const builds = [...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((match) => match[1]);
   assert.deepEqual(builds, ['16', '16']);
-  assert.equal((pbx.match(/MARKETING_VERSION = 1\.0\.0;/g) || []).length, 2);
+  assert.equal((pbx.match(/MARKETING_VERSION = 1\.0\.1;/g) || []).length, 2);
 
   const pkg = JSON.parse(read('package.json'));
-  assert.equal(pkg.version, '1.0.0');
+  assert.equal(pkg.version, '1.0.1');
   assert.match(pkg.description, /Build 16/);
 
   assert.match(read('src/config.js'), /build: 16/);
