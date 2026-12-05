@@ -17,11 +17,20 @@ import { loadKitSources, kitTexture, hasKitSources } from './kit-texture.js';
 
 /** モデル/クリップの置き場所 */
 export const ASSETS = {
-  player: 'assets/models/player_blue.glb',
+  player: 'assets/models/player.glb',
   clips: 'assets/anim/clips.json',
   kit: 'assets/models/player-kit.jpg',
-  mask: 'assets/models/kit-mask.png',
+  region: 'assets/models/kit-region.png',
+  keeperRegion: 'assets/models/kit-region-keeper.png',
 };
+
+/* 肌の色（tone 0〜5）。手続き型キャラクターと同じ並び */
+export const SKIN_TONES = ['#dcae87', '#b97e56', '#8a5a3b', '#f0c9a0', '#6b4327', '#c98d63'];
+
+/** キットの初期値（applySpecLook が来るまでの見た目） */
+const DEFAULT_KIT = Object.freeze({
+  shirt: '#2fe08a', shorts: '#0d1b2a', socks: '#ffffff', boots: '#14181f', accent: '#f2c24b',
+});
 
 /* クリップの使い方（アクションごとの窓＝[開始秒, 終了秒] と、ゲーム内の時間の対応） */
 const ACTIONS = {
@@ -49,7 +58,7 @@ let loading = null;
 export function loadAthletes() {
   if (loading) return loading;
   loading = (async () => {
-    await loadKitSources(ASSETS.kit, ASSETS.mask).catch(() => null);
+    await loadKitSources(ASSETS.kit, ASSETS.region, ASSETS.keeperRegion).catch(() => null);
     const [gltf, bundle] = await Promise.all([
       loader.loadAsync(ASSETS.player),
       loadClips(ASSETS.clips),
@@ -110,7 +119,7 @@ const UP = new THREE.Vector3(0, 1, 0);
  *   kit    … { shirt, shorts, socks, boots }
  *   keeper … キーパー（グローブをつける）
  */
-export function createAthlete({ kit = {}, number = 1, keeper = false, gloveColor = '#f4f8ff', retro = false, kitMode = 'region' } = {}) {
+export function createAthlete({ kit = {}, number = 1, keeper = false, gloveColor = '#f4f8ff', retro = false, tone = 0 } = {}) {
   if (!source) throw new Error('loadAthletes() を先に呼ぶ');
   const group = new THREE.Group();
   const model = cloneSkinned(source);
@@ -120,19 +129,29 @@ export function createAthlete({ kit = {}, number = 1, keeper = false, gloveColor
     object.receiveShadow = true;
     object.frustumCulled = false;
     const material = object.material.clone();
-    material.map = (kitMode !== 'none' && hasKitSources()) ? kitTexture(kit, kitMode) : object.material.map;
-    if (retro && material.map) {
-      material.map = pixelTexture(material.map);
-      material.flatShading = true;
-      material.needsUpdate = true;
+    material.map = hasKitSources()
+      ? kitTexture({ ...DEFAULT_KIT, skin: SKIN_TONES[tone % SKIN_TONES.length], glove: gloveColor, ...kit }, keeper)
+      : object.material.map;
+    /* 3D選手はどちらのスタイルでも同じ質感で見せる（ドット調にすると
+       リアルな選手の肌やユニフォームがまだらに見えるため） */
+    void retro;
+    /* 服の縫い目がノーマルマップで「ひび」のように浮くため、キットの面は
+       色だけで見せる（肌・顔はノーマルのまま） */
+    if (hasKitSources()) {
+      /* 服の縫い目・シワが法線/粗さマップで「ひび」のように浮くため、キットの面は
+         色だけで見せる（顔・肌は元の質感のまま） */
+      material.normalMap = null;
+      material.roughnessMap = null;
+      material.metalnessMap = null;
+      material.roughness = 0.88;
+      material.metalness = 0.02;
     }
     /* 元モデルは全身が自己発光テクスチャ（emissive）で、色を置き換えると
        青い光が乗って紫に見えた。発光は切って、キットの色は baseColor だけで見せる */
     material.emissive = new THREE.Color(0x000000);
     material.emissiveMap = null;
     material.emissiveIntensity = 0;
-    material.roughness = 0.86;
-    material.metalness = 0.02;
+
     /* 元モデルは specularColorFactor が 2 倍で、白いテカリが服に大きく出る。
        サッカーのユニフォームらしい落ち着いた反射にする */
     if (material.isMeshPhysicalMaterial) {
@@ -158,14 +177,14 @@ export function createAthlete({ kit = {}, number = 1, keeper = false, gloveColor
   shadow.position.y = 0.012;
   group.add(shadow);
 
-  if (keeper && gloveColor) addGloves(group, rig, gloveColor);
 
   const athlete = {
     rig,
     keeper: Boolean(keeper),
     retro: Boolean(retro),
-    kitMode,
     number,
+    tone,
+    gloveColor,
     action: null,          /* { name, def, start, speed, loop, hold, from } */
     fade: null,
     frozen: false,
@@ -195,35 +214,16 @@ export function createAthlete({ kit = {}, number = 1, keeper = false, gloveColor
  * キーパーのグローブ（手のボーンに付ける）
  * ------------------------------------------------------------------ */
 
-function addGloves(group, rig, color) {
-  const material = new THREE.MeshStandardMaterial({ color, roughness: 0.62, metalness: 0.02 });
-  ['LeftHand', 'RightHand'].forEach((name) => {
-    const hand = rig.bones[name];
-    if (!hand) return;
-    const glove = new THREE.Group();
-    const palm = new THREE.Mesh(new THREE.SphereGeometry(5.2, 12, 10), material);
-    palm.scale.set(1.05, 1.3, 0.78);
-    glove.add(palm);
-    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(1.7, 2.6, 4, 6), material);
-    thumb.position.set(0, 1.8, 3.1);
-    thumb.rotation.x = 0.6;
-    glove.add(thumb);
-    /* ボーンは手首。手のひらの中心まで少し先へ（ローカル単位は cm） */
-    glove.position.set(0, 5.5, 0.4);
-    glove.traverse((object) => { if (object.isMesh) object.castShadow = true; });
-    hand.add(glove);
-  });
-}
-
 /** キットの色を着せ替える（同じ色なら何もしない） */
 export function setKit(group, colors = {}) {
   const athlete = group.userData.athlete;
   if (!athlete) return false;
-  const key = `${colors.shirt}|${colors.shorts}|${colors.socks}|${colors.boots}|${athlete.retro ? 'r' : 's'}`;
+  const full = { ...DEFAULT_KIT, skin: SKIN_TONES[athlete.tone % SKIN_TONES.length], glove: athlete.gloveColor, ...colors };
+  const key = `${full.shirt}|${full.shorts}|${full.socks}|${full.boots}|${full.accent}|${full.skin}|${athlete.retro ? 'r' : 's'}`;
   if (athlete.kitKey === key) return false;
   athlete.kitKey = key;
   if (!hasKitSources()) return false;
-  let map = kitTexture(colors, athlete.kitMode || 'region');
+  let map = kitTexture(full, athlete.keeper);
   if (athlete.retro) map = pixelTexture(map);
   group.traverse((object) => {
     if (!object.isMesh || !object.material || !object.material.map) return;
@@ -241,12 +241,12 @@ export function setKit(group, colors = {}) {
 export function setNumber(group, texture) {
   const athlete = group.userData.athlete;
   if (!athlete) return false;
-  const spine = athlete.rig.bones.Spine02 || athlete.rig.bones.Spine01 || athlete.rig.bones.Spine;
+  const spine = athlete.rig.bones.Spine || athlete.rig.bones.Spine01 || athlete.rig.bones.Spine02;
   if (!spine) return false;
   let plate = athlete.numberPlate;
   if (!plate) {
     plate = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.34, 0.34),
+      new THREE.PlaneGeometry(0.27, 0.27),
       new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
     );
     plate.rotation.y = Math.PI;

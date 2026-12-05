@@ -59,12 +59,14 @@ test('Build 16: 左右反転（左利き）は左右のボーンを入れ替え�
 });
 
 test('Build 16: 3D選手のモデルとキットのテクスチャが同梱されている（軽い）', () => {
-  const model = statSync(resolve(ROOT, 'assets/models/player_blue.glb'));
-  assert.ok(model.size > 200 * 1024 && model.size < 1024 * 1024, `${model.size} bytes`);
+  const model = statSync(resolve(ROOT, 'assets/models/player.glb'));
+  assert.ok(model.size > 800 * 1024 && model.size < 2600 * 1024, `${model.size} bytes`);
   const kit = statSync(resolve(ROOT, 'assets/models/player-kit.jpg'));
-  assert.ok(kit.size > 50 * 1024 && kit.size < 512 * 1024);
-  const mask = statSync(resolve(ROOT, 'assets/models/kit-mask.png'));
-  assert.ok(mask.size > 5 * 1024 && mask.size < 256 * 1024);
+  assert.ok(kit.size > 200 * 1024 && kit.size < 900 * 1024);
+  const region = statSync(resolve(ROOT, 'assets/models/kit-region.png'));
+  assert.ok(region.size > 20 * 1024 && region.size < 400 * 1024);
+  const keeper = statSync(resolve(ROOT, 'assets/models/kit-region-keeper.png'));
+  assert.ok(keeper.size > 20 * 1024 && keeper.size < 400 * 1024);
   const bundle = statSync(resolve(ROOT, 'assets/anim/clips.json'));
   assert.ok(bundle.size < 800 * 1024, `${bundle.size} bytes`);
 });

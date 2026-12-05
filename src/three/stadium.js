@@ -632,6 +632,7 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
         shorts: shorts.color,
         socks: socks.color,
         boots: boot.color,
+        accent: shirt.accent || shirt.secondary || '#f2c24b',
       });
       const numberMap = cacheTexture(`num:${key}:${number}`, () => numberTexture(number, shirt));
       setNumber(group, numberMap);
@@ -661,7 +662,7 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
   }
 
   const GK_SPEC = Object.freeze({
-    design: 'solid', primary: '#2fe08a', secondary: '#0d1b2a', accent: '#0d1b2a', number: '#0d1b2a',
+    design: 'solid', primary: '#28c76f', secondary: '#0d1b2a', accent: '#0d1b2a', number: '#0d1b2a',
   });
 
   /* 5人のキッカー（左側に控える）と、蹴る1人 */
@@ -680,11 +681,11 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
   const RUN_UP = {
     right: {
       foot: 'right', side: -1, kickLeg: 0, supportLeg: 1,
-      startX: -1.35, startZ: 3.55, plantX: -0.36, plantZ: 2.62, facing: Math.PI * 0.93,
+      startX: -0.78, startZ: 3.95, plantX: -0.36, plantZ: 2.62, facing: Math.PI * 0.93,
     },
     left: {
       foot: 'left', side: 1, kickLeg: 1, supportLeg: 0,
-      startX: 1.35, startZ: 3.55, plantX: 0.36, plantZ: 2.62, facing: Math.PI * 1.07,
+      startX: 0.78, startZ: 3.95, plantX: 0.36, plantZ: 2.62, facing: Math.PI * 1.07,
     },
   };
   const runUpFor = (foot) => (foot === 'left' ? RUN_UP.left : RUN_UP.right);
@@ -701,8 +702,9 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
       return createAthlete({
         keeper,
         number,
+        tone,
         retro: style !== 'stylized',
-        gloveColor: keeper ? '#eef4ff' : null,
+        gloveColor: keeper ? '#f2f5fa' : null,
       });
     }
     return buildCharacter({ style, keeper, tone, footed, hair: keeper ? look.oppHair : look.myHair });
@@ -724,8 +726,17 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
       player.position.set(slot.x, 0, slot.z);
       player.rotation.y = Math.PI * 0.92;
       player.userData.slot = slot;
+      /* 1球ごとに蹴る1人だけを見せる（待機中の選手が画面に重ならないように） */
+      player.visible = index === state.activeKicker;
       scene.add(player);
       kickers.push(player);
+    });
+  }
+
+  /** 蹴る1人だけを表示する（ほかの待機キッカーは隠す） */
+  function showActiveKicker() {
+    kickers.forEach((player, index) => {
+      player.visible = index === state.activeKicker;
     });
   }
 
@@ -941,8 +952,8 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
       applySpecLook(keeper, {
         number: 1,
         shirt: GK_SPEC,
-        shorts: { color: '#0d1b2a', trim: '#2fe08a' },
-        socks: { color: '#2fe08a', band: '#0d1b2a' },
+        shorts: { color: '#0d1b2a', trim: '#28c76f' },
+        socks: { color: '#28c76f', band: '#0d1b2a' },
         boot: { shape: 'classic', color: '#14181f', sole: '#c9ced8' },
         key: 'gk',
       });
@@ -1017,6 +1028,7 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
       const slot = slots[index];
       player.position.set(slot.x, 0, slot.z);
       player.rotation.set(0, Math.PI * 0.92, 0);
+      player.visible = index === state.activeKicker;
       resetPose(player);
     });
     dive = null;
@@ -1043,6 +1055,7 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
     resetPositions();
     state.activeKicker = Math.min(4, Math.max(0, kicker - 1));
     state.role = role;
+    showActiveKicker();
     if (footed) {
       if (role === 'shoot') look.footed = footed === 'left' ? 'left' : 'right';
       else look.oppFooted = footed === 'left' ? 'left' : 'right';

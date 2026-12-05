@@ -38,7 +38,7 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 
 def shot(page, name):
     path = os.path.join(OUT, f'{name}.png')
-    page.screenshot(path=path)
+    page.screenshot(path=path, timeout=120000)
     print('SHOT', path, flush=True)
 
 
@@ -117,12 +117,15 @@ with sync_playwright() as p:
     play(page, 'TR', [(600, 'pro-08-keeper-dive'), (1100, 'pro-09-save')])
 
     start_match(page, ['TL'])
-    page.evaluate("() => window.__SHOOTOUT__.cam([1.9, 1.2, 5.2], [0, 0.95, 3.0])")
+    page.evaluate("() => window.__SHOOTOUT__.cam([-2.5, 1.35, 1.2], [-1.35, 0.95, 3.55])")
     page.wait_for_timeout(600)
     shot(page, 'pro-10-kicker-closeup')
-    page.evaluate("() => window.__SHOOTOUT__.cam([0.6, 1.9, -5.2], [0, 1.1, -8.4])")
+    page.evaluate("() => window.__SHOOTOUT__.cam([0.2, 1.35, -5.4], [0, 1.0, -8.15])")
     page.wait_for_timeout(500)
     shot(page, 'pro-11-keeper-closeup')
+    page.evaluate("() => window.__SHOOTOUT__.cam([0.15, 1.15, -6.2], [0, 0.95, -8.15])")
+    page.wait_for_timeout(500)
+    shot(page, 'pro-15-keeper-front')
     page.evaluate("() => window.__SHOOTOUT__.cam([2.6, 1.5, -4.2], [0, 1.0, -9.6])")
     page.wait_for_timeout(500)
     shot(page, 'pro-12-goal-closeup')

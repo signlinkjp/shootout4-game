@@ -17,7 +17,7 @@ import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 import { applyClip, loadClips, restWorld, clipError, resetRig } from '../src/three/retarget.js';
 
 const qs = new URLSearchParams(location.search);
-const model = qs.get('model') || 'player_blue';
+const model = qs.get('model') || 'player';
 const clipName = qs.get('clip') || 'kicker_idle';
 const T = parseFloat(qs.get('t') || '0.5');
 const view = qs.get('view') || 'front';
