@@ -1255,7 +1255,7 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
     const run = runUpFor(state.role === 'shoot' ? look.footed : look.oppFooted);
     /* フェーズ（0〜1）。3D選手は Mixamo のキック、手続き型は従来のポーズ */
     // 足がボールに届く瞬間を助走の終端に合わせる。以後も振り抜きを続ける。
-    const pose = Math.min(1, elapsed * 0.45 / flight.runUp);
+    const pose = Math.min(1, elapsed * 0.33 / flight.runUp);
     if (shooter.userData.athlete) kickAthlete(shooter, pose);
     else poseKick(shooter, pose);
 
@@ -1396,7 +1396,8 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
     const shooter = kickers[state.activeKicker];
     const emoting = emote && now < emote.until;
     kickers.forEach((player, index) => {
-      if (player === shooter && state.busy) return;
+      /* 飛行中は flight でも蹴る選手を待機モーションで上書きしない（prepareKick が busy を戻すため） */
+      if (player === shooter && (state.busy || flight)) return;
       if (player.userData.athlete) {
         if (emoting && player === shooter) athleteEmote(player, emote.shooter);
         else idleAthlete(player, time, index);
