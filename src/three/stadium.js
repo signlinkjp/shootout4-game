@@ -22,6 +22,11 @@ import {
   pitchTexture, netTexture, kitTextureFromSpec, numberTexture,
   ballTexture, adTexture, skyTexture, glowTexture, groundTexture,
 } from './textures.js';
+import {
+  loadAthletes, athletesReady, createAthlete, setKit, setNumber,
+  idleAthlete, kickAthlete, emoteAthlete, diveAthlete, catchAthlete, poseDive,
+  applyAthlete, disposeAthlete, setAction,
+} from './athlete.js';
 
 /* ピッチの寸法（メートル）。ペナルティスポットからゴールまで 11m */
 const GOAL_Z = -9;
@@ -84,6 +89,7 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 500);
   const clock = new THREE.Clock();
+  const _ballAxis = new THREE.Vector3();
   const disposables = [];
   const tweens = [];
   const currentLook = CAMERAS.shoot.look.clone();
@@ -174,7 +180,8 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
 
   const pitchMap = new THREE.CanvasTexture(pitchTexture());
   pitchMap.colorSpace = THREE.SRGBColorSpace;
-  pitchMap.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  /* 斜めから見ても白線がぼやけないように（ミップマップの異方性フィルタ） */
+  pitchMap.anisotropy = renderer.capabilities.getMaxAnisotropy();
   disposables.push(pitchMap);
   const pitch = new THREE.Mesh(
     new THREE.PlaneGeometry(46, 32),
@@ -435,7 +442,43 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
   bar.castShadow = true;
   scene.add(bar);
 
-  const netMap = new THREE.CanvasTexture(netTexture(20));
+  /* ネットを支える後ろのフレーム（ポスト・クロスバーとつながる） */
+  const frameMaterial = new THREE.MeshStandardMaterial({ color: 0xe9eef6, roughness: 0.42, metalness: 0.22 });
+  const rearZ = GOAL_Z - 1.8;
+  const rearTop = 1.35;
+  [-1, 1].forEach((side) => {
+    const backPost = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, rearTop, 10), frameMaterial);
+    backPost.position.set(side * GOAL_HALF, rearTop / 2, rearZ);
+    backPost.castShadow = true;
+    scene.add(backPost);
+    /* 上の角から後ろの柱へ渡す斜めの棒 */
+    const from = new THREE.Vector3(side * GOAL_HALF, GOAL_HEIGHT - 0.02, GOAL_Z);
+    const to = new THREE.Vector3(side * GOAL_HALF, rearTop, rearZ);
+    const length = from.distanceTo(to);
+    const stay = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, length, 8), frameMaterial);
+    stay.position.copy(from).add(to).multiplyScalar(0.5);
+    stay.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
+    stay.castShadow = true;
+    scene.add(stay);
+    /* 地面の棒（ゴールラインから後ろの柱の根元へ） */
+    const groundBar = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 1.8, 8), frameMaterial);
+    groundBar.rotation.x = Math.PI / 2;
+    groundBar.position.set(side * GOAL_HALF, 0.045, GOAL_Z - 0.9);
+    scene.add(groundBar);
+  });
+  const rearTopBar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, GOAL_HALF * 2, 10), frameMaterial);
+  rearTopBar.rotation.z = Math.PI / 2;
+  rearTopBar.position.set(0, rearTop, rearZ);
+  scene.add(rearTopBar);
+  const rearGroundBar = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, GOAL_HALF * 2, 8), frameMaterial);
+  rearGroundBar.rotation.z = Math.PI / 2;
+  rearGroundBar.position.set(0, 0.045, rearZ);
+  scene.add(rearGroundBar);
+
+  /* ネットは細かい網目。当たった場所が波打つ（頂点を動かす） */
+  const netSegmentsX = 28;
+  const netSegmentsY = 18;
+  const netMap = new THREE.CanvasTexture(netTexture(24));
   netMap.wrapS = THREE.RepeatWrapping;
   netMap.wrapT = THREE.RepeatWrapping;
   disposables.push(netMap);
@@ -454,12 +497,13 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
       emissive: 0x2b3a4d,
       emissiveIntensity: 0.2,
     });
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height, 20, 14), material);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height, netSegmentsX, netSegmentsY), material);
     mesh.position.z = 0;
+    mesh.userData.base = mesh.geometry.attributes.position.array.slice();
     return mesh;
   }
   const backNet = makeNet(GOAL_HALF * 2, GOAL_HEIGHT, 3, 1.1);
-  backNet.position.set(0, GOAL_HEIGHT / 2, GOAL_Z - 1.8);
+  backNet.position.set(0, GOAL_HEIGHT / 2, rearZ);
   scene.add(backNet);
   const topNet = makeNet(GOAL_HALF * 2, 1.8, 3, 0.7);
   topNet.rotation.x = -Math.PI / 2;
@@ -487,8 +531,17 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
   const ballMap = new THREE.CanvasTexture(ballTexture());
   ballMap.colorSpace = THREE.SRGBColorSpace;
   disposables.push(ballMap);
+  const kickRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.1, 0.18, 30),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }),
+  );
+  kickRing.rotation.x = -Math.PI / 2;
+  kickRing.position.set(SPOT.x, 0.02, SPOT.z);
+  scene.add(kickRing);
+  let kickRingT = 0;
+
   const ball = new THREE.Mesh(
-    new THREE.SphereGeometry(0.12, 28, 20),
+    new THREE.SphereGeometry(0.12, 36, 26),
     new THREE.MeshStandardMaterial({ map: ballMap, roughness: 0.42, metalness: 0.03 }),
   );
   ball.castShadow = true;
@@ -572,6 +625,18 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
 
   /** 仕様（純粋データ）から1人ぶんの見た目を当てる */
   function applySpecLook(group, { number, shirt, shorts, socks, boot, key }) {
+    if (group.userData.athlete) {
+      /* 3D選手はテクスチャの塗り替えでキットを着せる（デザイン柄は単色に寄せる） */
+      setKit(group, {
+        shirt: shirt.primary || '#2fe08a',
+        shorts: shorts.color,
+        socks: socks.color,
+        boots: boot.color,
+      });
+      const numberMap = cacheTexture(`num:${key}:${number}`, () => numberTexture(number, shirt));
+      setNumber(group, numberMap);
+      return;
+    }
     const shirtMap = cacheTexture(`shirt:${key}`, () => kitTextureFromSpec(shirt));
     const numberMap = cacheTexture(`num:${key}:${number}`, () => numberTexture(number, shirt));
     applyLook(group, {
@@ -625,14 +690,37 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
   const runUpFor = (foot) => (foot === 'left' ? RUN_UP.left : RUN_UP.right);
   const BALL_SPOT = { x: 0, z: 2.62 };
 
+  /**
+   * 選手を1体つくる。3Dモデル（Mixamo）が読めていれば本物の3D選手、
+   * まだ読めていない/読めない環境では従来の手続き型キャラクター。
+   */
+  function spawnPlayer(style, { keeper = false, tone = 0, footed = 'right', number = 1 } = {}) {
+    /* true なら無料の「ブロック」でも3D選手。false にすると PRO のスタイリッシュだけ3D */
+    const ATHLETE_ALL_STYLES = true;
+    if (athletesReady() && (style === 'stylized' || ATHLETE_ALL_STYLES)) {
+      return createAthlete({
+        keeper,
+        number,
+        retro: style !== 'stylized',
+        gloveColor: keeper ? '#eef4ff' : null,
+      });
+    }
+    return buildCharacter({ style, keeper, tone, footed, hair: keeper ? look.oppHair : look.myHair });
+  }
+
+  function releasePlayer(player) {
+    scene.remove(player);
+    if (player.userData.athlete) disposeAthlete(player);
+    else disposeCharacter(player);
+  }
+
   function buildKickers(style) {
     kickers.forEach((player) => {
-      scene.remove(player);
-      disposeCharacter(player);
+      releasePlayer(player);
     });
     kickers.length = 0;
     slots.forEach((slot, index) => {
-      const player = buildCharacter({ style, tone: index, footed: 'right', hair: look.myHair });
+      const player = spawnPlayer(style, { tone: index, footed: 'right', number: index + 1 });
       player.position.set(slot.x, 0, slot.z);
       player.rotation.y = Math.PI * 0.92;
       player.userData.slot = slot;
@@ -642,7 +730,7 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
   }
 
   function buildKeeper(style) {
-    const next = buildCharacter({ style, keeper: true, tone: 2, hair: look.oppHair });
+    const next = spawnPlayer(style, { keeper: true, tone: 2, number: 1 });
     next.position.set(keeperBase.x + state.keeperOffset * KEEPER_RANGE, 0, keeperBase.z);
     next.userData.home = keeperBase.clone();
     scene.add(next);
@@ -655,6 +743,38 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
   let keeper = buildKeeper(look.style);
 
   /**
+   * 選手を作り直す（スタイル切り替え・3Dモデルの読み込み完了）。
+   * 位置・向き・表示はそのまま引き継ぐ。
+   */
+  function rebuildPlayers() {
+    const shooterIndex = state.activeKicker;
+    const shooter = kickers[shooterIndex] || null;
+    const shooterPos = shooter ? shooter.position.clone() : null;
+    const shooterRot = shooter ? shooter.rotation.y : 0;
+    const keeperVisible = keeper.visible;
+    const keeperPos = keeper.position.clone();
+    const keeperRot = keeper.rotation.clone();
+    releasePlayer(keeper);
+    buildKickers(look.style);
+    keeper = buildKeeper(look.style);
+    keeper.visible = keeperVisible;
+    keeper.position.copy(keeperPos);
+    keeper.rotation.copy(keeperRot);
+    if (shooterPos && kickers[shooterIndex]) {
+      kickers[shooterIndex].position.copy(shooterPos);
+      kickers[shooterIndex].rotation.y = shooterRot;
+    }
+    refreshKits();
+  }
+
+  /* 3D選手（GLB + Mixamo）が読めたら、その場で本物の選手に入れ替える */
+  loadAthletes()
+    .then(() => {
+      if (athletesReady() && !disposed) rebuildPlayers();
+    })
+    .catch(() => { /* 読めない環境は従来のキャラクターのまま */ });
+
+  /**
    * キャラクターの種類を切り替える（PRO で 1️⃣ スタイリッシュ）。
    * 選手の能力には一切影響しない（見た目だけ）。
    */
@@ -662,18 +782,7 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
     const next = style === 'stylized' ? 'stylized' : 'voxel';
     if (next === look.style) return;
     look.style = next;
-    const shooterIndex = state.activeKicker;
-    const shooterPos = kickers[shooterIndex] ? kickers[shooterIndex].position.clone() : null;
-    const keeperWasVisible = keeper.visible;
-    scene.remove(keeper);
-    disposeCharacter(keeper);
-    buildKickers(next);
-    keeper = buildKeeper(next);
-    keeper.visible = keeperWasVisible;
-    refreshKits();
-    if (shooterPos && kickers[shooterIndex]) {
-      kickers[shooterIndex].position.copy(shooterPos);
-    }
+    rebuildPlayers();
   }
 
   /* ------------------------------------------------------------------ *\
@@ -811,7 +920,7 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
       setHair(player, teamHair);
       if (attackingIsMe) {
         applySpecLook(player, myLook(number));
-        setFooted(player, look.footed);
+        applyFooted(player, look.footed);
       } else {
         /* 相手（CPU）はラウンドごとに利き足が変わる */
 
@@ -823,7 +932,7 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
           boot: { shape: 'classic', color: '#14181f', sole: '#c9ced8' },
           key: `opp:${look.oppShirt.primary}:${look.oppShirt.secondary}`,
         });
-        setFooted(player, look.oppFooted);
+        applyFooted(player, look.oppFooted);
       }
     });
     /* キーパーは相手チーム（自分が蹴るとき）／自分（自分が守るとき） */
@@ -839,7 +948,7 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
       });
     } else {
       applySpecLook(keeper, myLook(1));
-      setFooted(keeper, look.footed);
+      applyFooted(keeper, look.footed);
     }
   }
 
@@ -911,6 +1020,7 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
       resetPose(player);
     });
     dive = null;
+    emote = null;
     keeper.position.copy(keeper.userData.home);
     keeper.position.x = keeperBase.x + (state.role === 'keep' ? state.keeperOffset : state.remoteKeeperOffset) * KEEPER_RANGE;
     keeper.position.z = KEEPER_LINE_Z;
@@ -945,6 +1055,13 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
     applyFov(role === 'keep' ? 'keep' : 'shoot');
     moveCamera({ pos: state.cameraBase.pos, look: state.cameraBase.look, duration: 420 });
     void footed;
+  }
+
+  /** 利き足（3D選手はモーションの左右反転で表現する） */
+  function applyFooted(group, footed) {
+    const foot = footed === 'left' ? 'left' : 'right';
+    setFooted(group, foot);
+    if (group.userData.athlete) group.userData.athlete.mirror = foot === 'left';
   }
 
   /** 利き足ごとの助走の位置・向き（Build 4） */
@@ -1034,6 +1151,10 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
       kicked: false,
     };
     shotApproach = true;
+    kickRingT = 0;
+    kickRing.material.opacity = 0.75;
+    kickRing.scale.setScalar(1);
+    kickRing.position.set(SPOT.x, 0.02, SPOT.z);
 
     const footSide = (role === 'shoot' ? look.footed : look.oppFooted) === 'left' ? 1 : -1;
 
@@ -1079,6 +1200,8 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
       shockwave.scale.setScalar(0.8);
       state.shake = 0.35;
     }
+    startEmote(goal);
+    if (keeper.userData.athlete && !goal && !dive) catchAthlete(keeper);
     if (state.role === 'keep') {
       /* キーパー視点のまま（斜め後ろから）：自分のダイビングとゴールの中のボールが同じ画に残る。
          ここで前からのカメラに切り替えると、ゴールラインより手前にいるキーパーが
@@ -1116,8 +1239,10 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
 
     const footSide = (state.role === 'shoot' ? look.footed : look.oppFooted) === 'left' ? 1 : -1;
     const run = runUpFor(state.role === 'shoot' ? look.footed : look.oppFooted);
+    /* フェーズ（0〜1）。3D選手は Mixamo のキック、手続き型は従来のポーズ */
     const pose = Math.min(1, elapsed / (flight.runUp + 260));
-    poseKick(shooter, pose);
+    if (shooter.userData.athlete) kickAthlete(shooter, pose);
+    else poseKick(shooter, pose);
 
     if ((elapsed < flight.runUp || !flight.kicked) && shotApproach) {
       const p = Math.min(1, elapsed / flight.runUp);
@@ -1135,8 +1260,12 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
     ball.position.x = u * u * flight.start.x + 2 * u * t * flight.control.x + t * t * flight.end.x;
     ball.position.y = u * u * flight.start.y + 2 * u * t * flight.control.y + t * t * flight.end.y;
     ball.position.z = u * u * flight.start.z + 2 * u * t * flight.control.z + t * t * flight.end.z;
-    ball.rotation.x -= delta * 22;
-    ball.rotation.z -= delta * 7;
+    /* 進行方向に垂直な軸で回す（実際に転がって飛んでいるように） */
+    const spinAxis = _ballAxis.set(flight.end.z - flight.start.z, 0, -(flight.end.x - flight.start.x));
+    if (spinAxis.lengthSq() > 1e-6) {
+      spinAxis.normalize();
+      ball.rotateOnWorldAxis(spinAxis, (t < 1 ? 16 : 4) * delta);
+    }
     ballShadow.position.set(ball.position.x, 0.014, ball.position.z);
     ballShadow.scale.setScalar(Math.max(0.4, 1 - ball.position.y * 0.3));
 
@@ -1164,7 +1293,8 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
         high: flight.keeperTarget.y > 1.2,
         done: false,
       };
-      poseDiveArms(keeper, sideX);
+      if (keeper.userData.athlete) diveAthlete(keeper, sideX);
+      else poseDiveArms(keeper, sideX);
     }
 
     if (t >= 1) {
@@ -1204,28 +1334,69 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
     const eased = easeOutCubic(t);
     keeper.position.x = lerp(dive.from.x, dive.to.x, eased);
     keeper.position.z = lerp(dive.from.z, dive.to.z, eased);
-    /* 低いコースは低く、高いコースはボールの高さまで跳ぶ */
-    const lift = dive.high ? 1.12 : 0.5;
-    keeper.position.y = eased * lift + Math.sin(Math.min(1, t) * Math.PI) * (dive.high ? 0.22 : 0.1);
-    /* 体を横に倒す。倒れる向きは「頭が飛ぶ側」＝選んだコース側（rotation.z は逆向き） */
-    keeper.rotation.z = -dive.side * eased * (dive.high ? 1.5 : 1.42);
-    keeper.rotation.x = -eased * 0.12;
+    /* 低いコースは低く、高いコースはボールの高さまで跳ぶ。
+       3D選手はクリップ自体が体を横に倒すので、浮かせる量は控えめにする */
+    const athleteDive = Boolean(keeper.userData.athlete);
+    const lift = athleteDive ? (dive.high ? 0.42 : 0.16) : (dive.high ? 1.12 : 0.5);
+    keeper.position.y = eased * lift + Math.sin(Math.min(1, t) * Math.PI) * (athleteDive ? 0.06 : (dive.high ? 0.22 : 0.1));
+    if (keeper.userData.athlete) {
+      /* 3D選手は Mixamo のダイビング。体の傾きはクリップが持っている */
+      poseDive(keeper, eased, now);
+    } else {
+      /* 体を横に倒す。倒れる向きは「頭が飛ぶ側」＝選んだコース側（rotation.z は逆向き） */
+      keeper.rotation.z = -dive.side * eased * (dive.high ? 1.5 : 1.42);
+      keeper.rotation.x = -eased * 0.12;
+    }
     if (t >= 1) {
       /* 倒れた姿勢のまま次ラウンドまで保つ（すぐ起き上がって見えないように） */
       dive.done = true;
     }
   }
 
+  /* ゴール／セーブのあとの喜び・悔しがり（見た目だけ） */
+  let emote = null;
+
+  function athleteEmote(group, kind) {
+    const athlete = group.userData.athlete;
+    if (!athlete) return;
+    const name = kind === 'dejected'
+      ? (athlete.keeper ? 'keeperDejected' : 'kickerDejected')
+      : (athlete.keeper ? 'keeperCelebrate' : 'kickerCelebrate');
+    if (!athlete.action || athlete.action.name !== name) emoteAthlete(group, kind);
+    applyAthlete(group, performance.now());
+  }
+
+  function startEmote(goal) {
+    emote = {
+      shooter: goal ? 'celebrate' : 'dejected',
+      keeper: goal ? 'dejected' : 'celebrate',
+      until: performance.now() + 2600,
+    };
+  }
+
   function animateKickers(time) {
+    const now = performance.now();
+    const shooter = kickers[state.activeKicker];
+    const emoting = emote && now < emote.until;
     kickers.forEach((player, index) => {
-      if (player === kickers[state.activeKicker] && state.busy) return;
+      if (player === shooter && state.busy) return;
+      if (player.userData.athlete) {
+        if (emoting && player === shooter) athleteEmote(player, emote.shooter);
+        else idleAthlete(player, time, index);
+        return;
+      }
       poseIdle(player, time, index);
     });
     if (!state.busy && !dive) {
+      placeKeeper();
+      if (keeper.userData.athlete) {
+        if (emoting) athleteEmote(keeper, emote.keeper);
+        else idleAthlete(keeper, time, 0);
+        return;
+      }
       keeper.position.y = Math.sin(time * 1.9) * 0.012;
       keeper.rotation.z = Math.sin(time * 1.5) * 0.025;
       /* 左右の駆け引き位置は保ったまま、小さく揺れる */
-      placeKeeper();
       keeper.userData.parts.arms.forEach((arm, index) => {
         arm.rotation.z = (index ? 1 : -1) * (1.15 + Math.sin(time * 2.2) * 0.06);
       });
@@ -1236,19 +1407,38 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
     const wave = state.netWave;
     if (wave.energy > 0.001) {
       wave.t += delta;
-      const decay = Math.exp(-wave.t * 2.4);
-      const offset = Math.sin(wave.t * 24) * decay * 0.34 * wave.energy;
-      backNet.position.z = GOAL_Z - 1.8 - Math.abs(offset) * 1.5;
-      backNet.position.x = (wave.x / GOAL_HALF) * 0.06 + offset * 0.14;
-      backNet.position.y = GOAL_HEIGHT / 2 + ((wave.y - GOAL_HEIGHT / 2) / GOAL_HEIGHT) * 0.06;
-      backNet.scale.set(1 + offset * 0.3, 1 - offset * 0.16, 1);
-      backNet.rotation.z = offset * 0.05;
+      const decay = Math.exp(-wave.t * 2.6);
+      /* 当たった場所を中心に、ネットの頂点が波打つ */
+      const geometry = backNet.geometry;
+      const position = geometry.attributes.position;
+      const base = backNet.userData.base;
+      const hitX = wave.x;
+      const hitY = wave.y - GOAL_HEIGHT / 2;
+      for (let i = 0; i < position.count; i += 1) {
+        const bx = base[i * 3];
+        const by = base[i * 3 + 1];
+        const distance = Math.hypot(bx - hitX, by - hitY);
+        const fall = Math.exp(-distance * 1.5);
+        const push = (Math.sin(distance * 9 - wave.t * 17) * 0.5 + 0.5) * fall * decay * wave.energy;
+        position.setZ(i, -(push * 0.42 + fall * decay * wave.energy * 0.16));
+      }
+      position.needsUpdate = true;
+      geometry.computeVertexNormals();
+      /* ネット全体もわずかに揺れる */
+      backNet.position.x = (wave.x / GOAL_HALF) * 0.05 + Math.sin(wave.t * 12) * decay * 0.03;
+      backNet.rotation.z = Math.sin(wave.t * 9) * decay * 0.015;
       if (decay < 0.02) {
         wave.energy = 0;
-        backNet.position.set(0, GOAL_HEIGHT / 2, GOAL_Z - 1.8);
-        backNet.scale.set(1, 1, 1);
+        for (let i = 0; i < position.count; i += 1) position.setZ(i, 0);
+        position.needsUpdate = true;
+        backNet.position.set(0, GOAL_HEIGHT / 2, rearZ);
         backNet.rotation.z = 0;
       }
+    }
+    if (kickRing.material.opacity > 0.01) {
+      kickRingT += delta;
+      kickRing.scale.setScalar(1 + kickRingT * 7);
+      kickRing.material.opacity = Math.max(0, 0.75 - kickRingT * 2.6);
     }
     if (shockwave.visible) {
       shockwave.scale.multiplyScalar(1 + delta * 7);
@@ -1332,17 +1522,22 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
 
   let raf = 0;
   let disposed = false;
+  let lastFrame = 0;
   function loop() {
     if (disposed) return;
     raf = requestAnimationFrame(loop);
     const delta = Math.min(0.05, clock.getDelta());
     const now = performance.now();
+    /* エフェクト（ネットの波・衝撃波・キックの輪）は実時間で消す。
+       端末が重くてフレームが飛んでも、いつまでも残らないように。 */
+    const fxDelta = lastFrame ? Math.min(0.25, (now - lastFrame) / 1000) : 0.016;
+    lastFrame = now;
     const time = now / 1000;
     updateCamera(now);
     if (flight) updateFlight(now, delta);
     animateKickers(time);
     updateDive(now);
-    updateNet(delta);
+    updateNet(fxDelta);
     updateCrowd(time, delta);
     updateConfetti(delta);
     if (!state.busy) ball.rotation.y += delta * 0.4;
@@ -1422,6 +1617,9 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
     setHeroCamera,
     debugHide(what) {
       if (what === 'nets') { backNet.visible = false; topNet.visible = false; }
+      if (what === 'ring') kickRing.visible = false;
+      if (what === 'shadow') ballShadow.visible = false;
+      if (what === 'ball') ball.visible = false;
     },
     debugCamera(pos, look) {
       camera.position.set(pos[0], pos[1], pos[2]);

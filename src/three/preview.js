@@ -13,6 +13,10 @@ import * as THREE from '../../vendor/three.module.min.js';
 import {
   buildCharacter, applyLook, resetPose, disposeCharacter,
 } from './characters.js';
+import {
+  loadAthletes, athletesReady, createAthlete, idleAthlete, setKit, setNumber,
+  disposeAthlete,
+} from './athlete.js';
 import { shirtSpec, shortsSpec, socksSpec, bootSpec } from '../core/skins.js';
 import { kitTextureFromSpec, numberTexture } from './textures.js';
 
@@ -66,18 +70,57 @@ export function createPreview(canvas, { style = 'voxel', kit = null, number = 1,
   scene.add(ring);
 
   let character = null;
+  let athlete = null;
   let textures = [];
+  let disposeAthleteTextures = () => {};
 
   function disposeCharacterTextures() {
     textures.forEach((texture) => texture.dispose?.());
     textures = [];
   }
 
-  function build(next, nextKit) {
+  function releaseCharacter() {
+    if (athlete) {
+      scene.remove(athlete);
+      disposeAthlete(athlete);
+      athlete = null;
+      disposeAthleteTextures();
+      disposeAthleteTextures = () => {};
+    }
     if (character) {
       scene.remove(character);
       disposeCharacter(character);
+      character = null;
       disposeCharacterTextures();
+    }
+  }
+
+  /** 3D選手（GLB）が読めていれば、そちらを見せる（見た目だけ） */
+  function buildAthlete(next, nextKit) {
+    if (!athletesReady()) return false;
+    const shirt = nextKit ? shirtSpec(nextKit.shirt) : shirtSpec('chalk-home');
+    const shorts = nextKit ? shortsSpec(nextKit.shorts) : shortsSpec('navy-shorts');
+    const socks = nextKit ? socksSpec(nextKit.socks) : socksSpec('white-socks');
+    const boot = nextKit ? bootSpec(nextKit.boots) : bootSpec('classic-black');
+    athlete = createAthlete({
+      kit: { shirt: shirt.primary, shorts: shorts.color, socks: socks.color, boots: boot.color },
+      number,
+      retro: next !== 'stylized',
+    });
+    athlete.rotation.set(0, -0.32, 0);
+    scene.add(athlete);
+    const map = new THREE.CanvasTexture(numberTexture(number, shirt));
+    map.colorSpace = THREE.SRGBColorSpace;
+    setNumber(athlete, map);
+    disposeAthleteTextures = () => map.dispose?.();
+    return true;
+  }
+
+  function build(next, nextKit) {
+    releaseCharacter();
+    if (buildAthlete(next, nextKit)) {
+      state.style = next;
+      return;
     }
     character = buildCharacter({ style: next, tone: 0, hair });
     const shirt = nextKit ? shirtSpec(nextKit.shirt) : shirtSpec('chalk-home');
@@ -106,6 +149,14 @@ export function createPreview(canvas, { style = 'voxel', kit = null, number = 1,
 
   const state = { style: 'voxel', spinStart: 0, running: true };
   build(style === 'stylized' ? 'stylized' : 'voxel', kit);
+  loadAthletes()
+    .then(() => {
+      if (!athletesReady() || state.running === false) return;
+      if (athlete) return;
+      build(state.style, kit);
+      state.spinStart = performance.now();
+    })
+    .catch(() => {});
   if (animate) state.spinStart = performance.now();
 
   function resize() {
@@ -127,7 +178,9 @@ export function createPreview(canvas, { style = 'voxel', kit = null, number = 1,
     const delta = Math.min(0.05, clock.getDelta());
     const now = performance.now();
     const time = now / 1000;
-    if (character) {
+    const actor = athlete || character;
+    if (athlete) idleAthlete(athlete, time, 0);
+    if (actor) {
       let yaw = -0.32 + Math.sin(time * 0.7) * 0.06;
       let lift = Math.sin(time * 1.9) * 0.008;
       if (state.spinStart) {
@@ -137,8 +190,8 @@ export function createPreview(canvas, { style = 'voxel', kit = null, number = 1,
         lift += Math.sin(t * Math.PI) * 0.16;
         if (t >= 1) state.spinStart = 0;
       }
-      character.rotation.y = yaw;
-      character.position.y = lift;
+      actor.rotation.y = yaw;
+      actor.position.y = lift;
     }
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
@@ -164,19 +217,14 @@ export function createPreview(canvas, { style = 'voxel', kit = null, number = 1,
         available: true,
         character: state.style,
         spinning: Boolean(state.spinStart),
-        yaw: character ? Number(character.rotation.y.toFixed(3)) : 0,
+        yaw: (athlete || character) ? Number((athlete || character).rotation.y.toFixed(3)) : 0,
         hair: character && character.userData.hair ? { ...character.userData.hair } : null,
-        hands: character ? { ...character.userData.hands } : null,
+        hands: (athlete || character) ? { ...(athlete || character).userData.hands } : null,
       };
     },
     dispose() {
       state.running = false;
-      if (character) {
-        scene.remove(character);
-        disposeCharacter(character);
-        disposeCharacterTextures();
-        character = null;
-      }
+      releaseCharacter();
       podium.geometry.dispose();
       podium.material.dispose();
       ring.geometry.dispose();
