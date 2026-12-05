@@ -12,8 +12,8 @@
 ID（R チャンネル）
     0  そのまま（肌・髪・顔）
     1  シャツ（半袖／キーパーは長袖）
-    2  ショーツ
-    3  ソックス
+    2  ショーツ（キーパーは腰〜足首の長ズボン）
+    3  ソックス（キーパーは出さない）
     4  スパイク
     5  アクセント（ソックスの帯）
     6  素肌（膝）
@@ -21,6 +21,8 @@ ID（R チャンネル）
 
 服と肌の境目は「元テクスチャの色」（グレーの T シャツ／紺のデニム／肌色）で見分ける。
 だからシャツの裾や袖口の形がそのまま残る。膝から下とスパイクは高さで切る。
+キッカーは半ズボン＋素肌の膝＋ハイソックス、キーパーは腰から足首まで長ズボン
+（素肌もソックスも出さず、スパイクだけ見える）。
 """
 import argparse
 import json
@@ -162,10 +164,15 @@ def classify(bones, y, rgb, keeper=False):
     # 膝に黒い斑として残るため、脚は高さで塗り分ける。
     leg = thigh | shin | hips
     out[leg & (y >= SHORTS_HEM)] = ID['shorts']
-    out[leg & (y < SHORTS_HEM) & (y >= SOCK_TOP)] = ID['skin']
-    out[(thigh | shin) & (y < SOCK_TOP)] = ID['socks']
-    band = (thigh | shin) & (y < SOCK_TOP) & (y >= SOCK_TOP - SOCK_BAND)
-    out[band] = ID['accent']
+    if keeper:
+        # キーパーは腰から足首まで長ズボン。膝の素肌もソックスも出さない
+        # （スパイクの甲より下は、このあとの boots が上書きする）
+        out[leg & (y < SHORTS_HEM)] = ID['shorts']
+    else:
+        out[leg & (y < SHORTS_HEM) & (y >= SOCK_TOP)] = ID['skin']
+        out[(thigh | shin) & (y < SOCK_TOP)] = ID['socks']
+        band = (thigh | shin) & (y < SOCK_TOP) & (y >= SOCK_TOP - SOCK_BAND)
+        out[band] = ID['accent']
 
     # グレーの T シャツ = シャツ（袖口にアクセント）。
     #   太ももは股関節より上（シャツの裾がかかる所）だけ。膝のあたりの

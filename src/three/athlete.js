@@ -27,6 +27,13 @@ export const ASSETS = {
 /* 肌の色（tone 0〜5）。手続き型キャラクターと同じ並び */
 export const SKIN_TONES = ['#dcae87', '#b97e56', '#8a5a3b', '#f0c9a0', '#6b4327', '#c98d63'];
 
+/**
+ * 頭身バランス。元モデルは頭が体に対して大きく（約6.5頭身）、顔だけ浮いて見える。
+ * Head ボーンを首の付け根を支点に 0.87 倍して、約7.5頭身のアスリートらしい比率へ寄せる。
+ * 服・キット・モーションには触らない（見た目だけ）。
+ */
+export const HEAD_SCALE = 0.87;
+
 /** キットの初期値（applySpecLook が来るまでの見た目） */
 const DEFAULT_KIT = Object.freeze({
   shirt: '#2fe08a', shorts: '#0d1b2a', socks: '#ffffff', boots: '#14181f', accent: '#f2c24b',
@@ -149,6 +156,8 @@ export function createAthlete({ kit = {}, number = 1, keeper = false, gloveColor
 
   const rig = boneMap(model);
   restWorld(rig);
+  /* 頭身バランス（顔と体の釣り合い）。首の付け根から頭だけを少し縮める */
+  if (rig.bones.Head) rig.bones.Head.scale.setScalar(HEAD_SCALE);
 
   /* 影（足元の丸い影。実モデルの影だけだと草地に馴染みにくい） */
   const shadow = new THREE.Mesh(

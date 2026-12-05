@@ -100,7 +100,7 @@ test('Build 18: ショーツの裾は太もも中ほど、ソックスはふく�
   assert.ok(bootsAt > socksAt, 'スパイクの判定は脚より後');
 });
 
-test('Build 18: 出来上がった部位マップに膝の素肌・ソックス・ショーツが実際に入っている', () => {
+test('Build 19: 部位マップはキッカー＝膝の素肌・ソックス、キーパー＝腰から足首の長ズボン', () => {
   for (const [name, needsGlove] of [['kit-region.png', false], ['kit-region-keeper.png', true]]) {
     const image = readGrayPng(resolve(ROOT, `assets/models/${name}`));
     assert.equal(image.width, image.height, `${name}: 正方形`);
@@ -113,12 +113,32 @@ test('Build 18: 出来上がった部位マップに膝の素肌・ソックス�
     const count = (id) => counts.get(id) || 0;
     assert.ok(count(1) > 600000, `${name}: シャツ ${count(1)}`);
     assert.ok(count(2) > 150000, `${name}: ショーツ ${count(2)}`);
-    assert.ok(count(3) > 150000, `${name}: ソックス ${count(3)}`);
     assert.ok(count(4) > 150000, `${name}: スパイク ${count(4)}`);
-    /* 膝の素肌がゼロだと「タイツ」に見える（前の不具合） */
-    assert.ok(count(6) > 150000, `${name}: 膝の素肌 ${count(6)}`);
-    if (needsGlove) assert.ok(count(7) > 1000, `${name}: グローブ ${count(7)}`);
+    if (needsGlove) {
+      /* キーパーは腰〜足首の長ズボン（shorts）。膝の素肌（前の不具合のタイツ見え）も
+         ソックスも出さない（ユーザー指示「キーパーの足元はズボンスタイル」） */
+      assert.ok(count(6) < 500, `${name}: 膝の素肌は出さない ${count(6)}`);
+      assert.ok(count(3) < 500, `${name}: ソックスは出さない ${count(3)}`);
+      assert.ok(count(2) > 500000, `${name}: 長ズボン ${count(2)}`);
+      assert.ok(count(7) > 1000, `${name}: グローブ ${count(7)}`);
+    } else {
+      assert.ok(count(3) > 150000, `${name}: ソックス ${count(3)}`);
+      /* 膝の素肌がゼロだと「タイツ」に見える（前の不具合） */
+      assert.ok(count(6) > 150000, `${name}: 膝の素肌 ${count(6)}`);
+    }
   }
+});
+
+test('Build 19: キーパーの長ズボンは脚の色判定ではなく高さで塗る（デニムの斑を残さない）', () => {
+  const source = read('tools/build-kit-regions.py');
+  assert.match(source, /if keeper:\s*\n\s*# キーパーは腰から足首まで長ズボン/);
+  assert.match(source, /out\[leg & \(y < SHORTS_HEM\)\] = ID\['shorts'\]/);
+});
+
+test('Build 19: Head ボーンは 0.87 倍（約6.5頭身→約7.5頭身）', () => {
+  const athlete = read('src/three/athlete.js');
+  assert.match(athlete, /export const HEAD_SCALE = 0\.87;/);
+  assert.match(athlete, /rig\.bones\.Head\.scale\.setScalar\(HEAD_SCALE\)/);
 });
 
 test('Build 18: 膝の素肌はこのモデル自身の肌色へ寄せる（腕と色が分かれない）', () => {
