@@ -105,7 +105,11 @@ export function createPreview(canvas, { style = 'voxel', kit = null, number = 1,
     const socks = nextKit ? socksSpec(nextKit.socks) : socksSpec('white-socks');
     const boot = nextKit ? bootSpec(nextKit.boots) : bootSpec('classic-black');
     athlete = createAthlete({
-      kit: { shirt: shirt.primary, shorts: shorts.color, socks: socks.color, boots: boot.color },
+      kit: {
+        shirt: shirt.primary, shorts: shorts.color, socks: socks.color, boots: boot.color,
+        /* ソックスの帯を試合中と同じ色にする（ロッカーと試合で見た目をそろえる） */
+        accent: shirt.accent,
+      },
       number,
       retro: next !== 'stylized',
     });

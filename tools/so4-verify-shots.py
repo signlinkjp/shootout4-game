@@ -40,8 +40,9 @@ CAM = {
 
 PRO_STEPS = ['stance', 'front', 'knees', 'head', 'keeper', 'keeper-head', 'kick', 'flight', 'goal']
 FREE_STEPS = ['locker', 'stance', 'front', 'kick']
+ALL_STEPS = ['locker'] + PRO_STEPS
 DEFAULT = PRO_STEPS if MODE == 'pro' else FREE_STEPS
-wanted = [s for s in DEFAULT if STEPS is None or s in STEPS]
+wanted = list(DEFAULT) if STEPS is None else [s for s in ALL_STEPS if s in STEPS]
 if 'locker' in wanted:
     wanted = ['locker'] + [s for s in wanted if s != 'locker']
 if any(s in wanted for s in ('kick', 'flight', 'goal')) and wanted[-1] != 'goal':
