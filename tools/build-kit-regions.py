@@ -41,10 +41,10 @@ BASE = os.path.join(HERE, 'assets/models/player-kit.jpg')
 OUT = os.path.join(HERE, 'assets/models/kit-region.png')
 OUT_KEEPER = os.path.join(HERE, 'assets/models/kit-region-keeper.png')
 
-# 高さの目安（メートル）。骨の位置から決めた値
-SHORTS_HEM = 0.60     # ショーツの裾（膝上）
-SOCK_TOP = 0.60       # ソックスの上端（ショーツの裾のすぐ下）
-SOCK_BAND = 0.05      # ソックス上端のアクセント帯
+# 高さの目安（メートル）。骨の位置から決めた値（股関節 0.887 / 膝 0.512 / 足首 0.149）
+SHORTS_HEM = 0.70     # ショーツの裾（太ももの中ほど）
+SOCK_TOP = 0.44       # ソックスの上端（ふくらはぎの上部）
+SOCK_BAND = 0.045     # ソックス上端のアクセント帯
 BOOT_TOP = 0.105      # スパイクの甲
 
 FEET = {'LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'}
@@ -156,20 +156,26 @@ def classify(bones, y, rgb, keeper=False):
     upper = np.isin(bones, list({'LeftArm', 'RightArm'}))
     head = np.isin(bones, list({'Head', 'neck', 'head_end', 'headfront'}))
 
-    # スパイク（足のボーン／甲より下）
-    out[feet | (y < BOOT_TOP)] = ID['boots']
-
-    # デニム = ショーツ → 膝下はソックス、膝は素肌
-    denim_leg = denim & (shin | thigh | hips)
-    out[denim_leg & (y >= SHORTS_HEM)] = ID['shorts']
-    out[denim & thigh & (y < SHORTS_HEM) & (y >= SOCK_TOP)] = ID['skin']
-    out[denim & (thigh | shin) & (y < SOCK_TOP)] = ID['socks']
-    band = denim & (thigh | shin) & (y < SOCK_TOP) & (y >= SOCK_TOP - SOCK_BAND)
+    # 脚（太もも・すね・腰）はデニムしか履いていないので、色ではなく高さと骨で切る。
+    #   太もも中ほどから上 = ショーツ / 膝まわり = 素肌 / ふくらはぎ上部から下 = ソックス
+    # 色で判定すると、デニムの濃いシワや縫い目が「服でも肌でもない」と抜けて
+    # 膝に黒い斑として残るため、脚は高さで塗り分ける。
+    leg = thigh | shin | hips
+    out[leg & (y >= SHORTS_HEM)] = ID['shorts']
+    out[leg & (y < SHORTS_HEM) & (y >= SOCK_TOP)] = ID['skin']
+    out[(thigh | shin) & (y < SOCK_TOP)] = ID['socks']
+    band = (thigh | shin) & (y < SOCK_TOP) & (y >= SOCK_TOP - SOCK_BAND)
     out[band] = ID['accent']
 
-    # グレーの T シャツ = シャツ（袖口にアクセント）
-    shirt = grey & (torso | upper | thigh) & ~head & ~feet
+    # グレーの T シャツ = シャツ（袖口にアクセント）。
+    #   太ももは股関節より上（シャツの裾がかかる所）だけ。膝のあたりの
+    #   デニムの明るい縫い目をグレーと間違えると、素肌の上に白い筋が残るため
+    thigh_shirt = thigh & (y >= 0.88)
+    shirt = grey & (torso | upper | thigh_shirt) & ~head & ~feet
     out[shirt] = ID['shirt']
+
+    # スパイク（足のボーン／甲より下）。脚の塗り分けより後に置いて、上書きされないようにする
+    out[feet | (y < BOOT_TOP)] = ID['boots']
 
     # キーパーは肩から手首まで長袖、手にはグローブ
     if keeper:

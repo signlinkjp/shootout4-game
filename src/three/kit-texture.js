@@ -66,6 +66,14 @@ function rgb(hex, fallback) {
 
 const LUMA = [0.299, 0.587, 0.114];
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+/* 元モデルの肌の平均色（player-kit.jpg の肌テクセルの平均）。
+   膝の素肌をこの色に寄せると、塗り替えていない腕・顔とつながって見える */
+const MODEL_SKIN = '#af8066';
+const mix = (a, b, k) => [
+  a[0] * (1 - k) + b[0] * k,
+  a[1] * (1 - k) + b[1] * k,
+  a[2] * (1 - k) + b[2] * k,
+];
 
 /** 部位マップを ImageData として読む（1回だけ） */
 function regionData(image) {
@@ -140,7 +148,9 @@ export function kitTexture(colors = {}, keeper = false) {
     [PART.socks]: rgb(socks, 'ffffff'),
     [PART.boots]: rgb(boots, '14181f'),
     [PART.accent]: rgb(accent, 'f2c24b'),
-    [PART.skin]: rgb(skin, 'c98d63'),
+    /* 膝の素肌は、このモデル自身の肌（腕・顔）の色へ寄せる。
+       チームの肌色をそのまま置くと腕と色が分かれて見えるため */
+    [PART.skin]: mix(rgb(skin, 'c98d63'), rgb(MODEL_SKIN, 'af8066'), 0.7),
     [PART.glove]: rgb(glove, 'f2f5fa'),
   };
 
@@ -169,7 +179,12 @@ export function kitTexture(colors = {}, keeper = false) {
     const mean = Math.max(20, means.get(id) || 128);
     const soft = softs[p];
     const detail = (data[i] * LUMA[0] + data[i + 1] * LUMA[1] + data[i + 2] * LUMA[2]) - soft;
-    const shade = clamp(1 + (soft / mean - 1) * 0.45 + (detail / mean) * 0.03, 0.8, 1.16);
+    /* 膝の素肌は、下のデニムのシワ・縫い目を拾うと黒い斑になる。
+       肌は陰影をゆるくして、なめらかに見せる */
+    const raw = id === PART.skin
+      ? 1 + (soft / mean - 1) * 0.22 + (detail / mean) * 0.012
+      : 1 + (soft / mean - 1) * 0.45 + (detail / mean) * 0.03;
+    const shade = clamp(raw, id === PART.skin ? 0.92 : 0.8, id === PART.skin ? 1.1 : 1.16);
     data[i] = clamp(target[0] * shade, 0, 255);
     data[i + 1] = clamp(target[1] * shade, 0, 255);
     data[i + 2] = clamp(target[2] * shade, 0, 255);

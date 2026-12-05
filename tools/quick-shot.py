@@ -45,6 +45,7 @@ with sync_playwright() as p:
     if mode == 'pro':
         page.evaluate("([k, i]) => localStorage.setItem(k, JSON.stringify({ entitled: true, productId: i, savedAt: Date.now() }))",
                       [PRO_KEY, PRO_ID])
+        page.evaluate("() => localStorage.setItem('shootout4.skin.v1', JSON.stringify({ character: 'stylized', shirt: 'chalk-home', shorts: 'navy-shorts', socks: 'white-socks', boots: 'classic-black' }))")
         page.reload(wait_until='load')
         page.wait_for_function('window.__SHOOTOUT_READY__ === true', timeout=60000)
     page.wait_for_timeout(1500)

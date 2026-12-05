@@ -71,7 +71,7 @@ test('Build 17: キーパーはフィールド選手と違う色（緑）で、�
 test('Build 17: キットの色は元の陰影を残して塗り替える（縫い目を線にしない）', () => {
   const texture = read('src/three/kit-texture.js');
   assert.match(texture, /const SMALL = 24;/);
-  assert.match(texture, /const shade = clamp\(1 \+ \(soft \/ mean - 1\)/);
+  assert.match(texture, /1 \+ \(soft \/ mean - 1\) \* 0\.45/);
   /* UV の島の外（黒）は色をにじませて埋める */
   assert.match(texture, /for \(let pass = 0; pass < 8; pass \+= 1\)/);
 });

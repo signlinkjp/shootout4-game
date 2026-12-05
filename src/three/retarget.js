@@ -126,6 +126,15 @@ export function applyClip(rig, clip, t, opts = {}) {
       const qSrcRest = new THREE.Quaternion(entry.q[0], entry.q[1], entry.q[2], entry.q[3]);
       const dl = qSrcRest.clone().invert().multiply(dq).multiply(qSrcRest);
       target = restQ.clone().multiply(dl);
+    } else if (cat === 'head') {
+      /*
+       * 首・頭は「骨の向き」で合わせない。
+       * このモデルの Head ボーンは休み姿勢の +Y が頭の真上ではなく顔の方向へ
+       * 大きく傾いていて（約50度）、向きを合わせるスイングをかけると首が
+       * 折れて上を向いてしまう。頭は休み姿勢の向きを保ったまま、Mixamo 側の
+       * 世界の回転差（うなずき・顔の振り）だけを乗せる。
+       */
+      target = dq.clone().multiply(restQ);
     } else if (srcDir && ourDir && entry.q) {
       /* スイング + ロール: こちらの骨を元の骨が向く先へ向け、自分の軸まわりに回す */
       const dS0 = _v2.set(srcDir[0], srcDir[1], srcDir[2]).applyQuaternion(yawQ).normalize();

@@ -14,8 +14,10 @@
 | `tools/models/player-plain.glb` | 塗り分け地図を作るための元モデル（量子化なし・UV そのまま） | 同上（CC0） |
 
 背番号は元テクスチャに無いので、胸や背中に数字が透けることはない（背番号は背中にデカールで貼る）。
-モデルが読めない環境では、これまでどおり `characters.js` の手続き型キャラクターに戻る
-（`athletesReady()` が false のあいだ）。
+
+3D選手（リアルな選手）は **PRO の「スタイリッシュ」だけ**。無料の「ブロック」は
+従来どおり `characters.js` の手続き型ブロック選手を出す（ロッカーのプレビューも同じ）。
+モデルが読めない環境では、PRO でも手続き型キャラクターに戻る（`athletesReady()` が false のあいだ）。
 
 ## 部位 ID（塗り分け地図）
 
@@ -27,11 +29,15 @@
 | 3 | ソックス | `socks` |
 | 4 | スパイク | `boots` |
 | 5 | アクセント（ソックスの帯） | `accent`（シャツのアクセント色） |
-| 6 | 素肌（膝）※現在は使っていない | `skin`（tone 別） |
+| 6 | 素肌（膝。ショーツの裾からソックス上端まで） | `skin`（このモデル自身の肌色へ寄せる） |
 | 7 | グローブ（キーパーの手） | `glove` |
 
 服と肌の境目は **元テクスチャの色**（グレーの T シャツ・紺のデニム・肌色）で見分けるので、
-シャツの裾・袖口・ショーツの形がそのまま残る。膝から下とスパイクは高さ（m）で切る。
+シャツの裾・袖口・ショーツの形がそのまま残る。
+脚（太もも・すね）はデニムしか履いていないので、色ではなく **骨と高さ（m）** で切る:
+ショーツの裾 0.70（太もも中ほど）／そこから 0.44（ふくらはぎ上部）までが素肌の膝／
+0.44 からスパイクまでがソックス（上端にアクセントの帯）。デニムの濃いシワを色で判定すると
+「服でも肌でもない」と抜けて膝に黒い斑として残るため。
 色を置き換えるときは、元のシワの明るさを残す（細い縫い目が線に見えないよう、
 明るさは 24px にぼかした「大きなシワ」を主に使い、細部はわずかだけ混ぜる）。
 
@@ -57,14 +63,19 @@ python3 tools/build-kit-regions.py                 # → assets/models/kit-regio
 python3 tools/build-clips.py --src /path/to/fbx    # → assets/anim/clips.json
 
 # 4) 目で確認（本物のアプリで通し）
-python3 tools/so4-final-shots.py /workspace/downloads/shootout-3d-preview pro
-python3 tools/so4-final-shots.py /workspace/downloads/shootout-3d-preview free
+python3 tools/so4-verify-shots.py /workspace/downloads/shootout-3d-preview pro
+python3 tools/so4-verify-shots.py /workspace/downloads/shootout-3d-preview free
 ```
+
+`tools/head-probe.py` は首・頭の向き（休み姿勢からの回転）をクリップの元データと比べる、
+`tools/diag-region.py` は脚の頂点が部位マップのどの ID を指しているかを数える確認用。
 
 ## 仕組み
 
 - `tools/fbx2clip.py` … Mixamo FBX → 軽量 JSON。ボーンごとに「休み姿勢からの世界回転差」を保存する。
 - `src/three/retarget.js` … その差を 24 ボーンのモデルへ載せ替える（向き＝スイング、ひねり＝ツイスト）。
+  首・頭（`neck` / `Head`）だけは向きを合わせず、元の世界回転差だけを乗せる。このモデルの
+  `Head` は休み姿勢の +Y が顔の方向へ約50度傾いていて、向きを合わせると首が折れて上を向くため。
   左利きは `mirrorClip()` で左右反転したクリップを使う。
 - `src/three/athlete.js` … GLB の読み込み・複製・キットの着せ替え・背番号・アクション
   （待機／キック／ダイブ／キャッチ／喜び／悔しがり）の時間割り。肌の色は tone 0〜5。

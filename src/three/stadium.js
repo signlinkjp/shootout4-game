@@ -696,8 +696,9 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
    * まだ読めていない/読めない環境では従来の手続き型キャラクター。
    */
   function spawnPlayer(style, { keeper = false, tone = 0, footed = 'right', number = 1 } = {}) {
-    /* true なら無料の「ブロック」でも3D選手。false にすると PRO のスタイリッシュだけ3D */
-    const ATHLETE_ALL_STYLES = true;
+    /* 無料の「ブロック」は従来の手続き型ブロック選手、PRO の「スタイリッシュ」だけ
+       リアル3D選手（見た目の違いをはっきりさせる） */
+    const ATHLETE_ALL_STYLES = false;
     if (athletesReady() && (style === 'stylized' || ATHLETE_ALL_STYLES)) {
       return createAthlete({
         keeper,

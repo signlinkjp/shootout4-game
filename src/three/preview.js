@@ -95,8 +95,10 @@ export function createPreview(canvas, { style = 'voxel', kit = null, number = 1,
     }
   }
 
-  /** 3D選手（GLB）が読めていれば、そちらを見せる（見た目だけ） */
+  /** 3D選手（GLB）は PRO の「スタイリッシュ」だけ。無料の「ブロック」は従来の
+      手続き型ブロック選手を見せる（ロッカーでも違いが一目で分かる） */
   function buildAthlete(next, nextKit) {
+    if (next !== 'stylized') return false;
     if (!athletesReady()) return false;
     const shirt = nextKit ? shirtSpec(nextKit.shirt) : shirtSpec('chalk-home');
     const shorts = nextKit ? shortsSpec(nextKit.shorts) : shortsSpec('navy-shorts');
@@ -153,6 +155,8 @@ export function createPreview(canvas, { style = 'voxel', kit = null, number = 1,
     .then(() => {
       if (!athletesReady() || state.running === false) return;
       if (athlete) return;
+      /* 無料のブロックは手続き型のまま（3D選手はスタイリッシュだけ） */
+      if (state.style !== 'stylized') return;
       build(state.style, kit);
       state.spinStart = performance.now();
     })
