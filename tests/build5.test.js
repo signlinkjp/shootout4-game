@@ -236,8 +236,8 @@ test('4c. キーパーの選択は「画面で押した位置」と一致する�
  * 5. ビルド番号
  * ------------------------------------------------------------------ */
 
-test('5. Build 16 / v1.0.1 で揃っている', () => {
+test('5. Build 17 / v1.0.1 で揃っている', () => {
   assert.equal(CONFIG.version, '1.0.1');
-  assert.equal(CONFIG.build, 16);
-  assert.equal((read('ios/App/App.xcodeproj/project.pbxproj').match(/CURRENT_PROJECT_VERSION = 16;/g) || []).length, 2);
+  assert.equal(CONFIG.build, 17);
+  assert.equal((read('ios/App/App.xcodeproj/project.pbxproj').match(/CURRENT_PROJECT_VERSION = 17;/g) || []).length, 2);
 });
