@@ -3,3 +3,4 @@ www/
 ios/App/App/public/
 .DS_Store
 *.log
+tools/__pycache__/

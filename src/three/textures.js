@@ -25,52 +25,87 @@ function shade(hex, amount) {
 
 /** 芝生: 縦縞の刈り跡・土のムラ・白線（ペナルティエリア・アーク・スポット） */
 export function pitchTexture() {
+  /* ピッチは 46m × 32m（中心 z=1.5）。3D のゴール（z=-9）に線が一致するように、
+     メートルで描いてからテクスチャの画素へ変換する。 */
   const width = 1024;
-  const height = 680;
+  const height = 712;
+  const planeWidth = 46;
+  const planeDepth = 32;
+  const centerZ = 1.5;
+  const goalZ = -9;
+  const goalHalf = 3.66;
+  const spotZ = 2;
+
   const el = canvas(width, height);
   const ctx = el.getContext('2d');
+  const px = (x) => ((x + planeWidth / 2) / planeWidth) * width;
+  const py = (z) => ((z - (centerZ - planeDepth / 2)) / planeDepth) * height;
 
   ctx.fillStyle = '#1d6f3a';
   ctx.fillRect(0, 0, width, height);
 
-  /* 刈り跡（縦縞） */
-  const bands = 20;
-  for (let i = 0; i < bands; i += 1) {
-    ctx.fillStyle = i % 2 === 0 ? '#277c45' : '#1f653a';
-    ctx.fillRect((width / bands) * i, 0, width / bands + 1, height);
+  /* 刈り跡（横縞・5.5m 幅） */
+  const band = 5.5;
+  for (let z = centerZ - planeDepth / 2, i = 0; z < centerZ + planeDepth / 2; z += band, i += 1) {
+    ctx.fillStyle = i % 2 === 0 ? '#277c45' : '#216b3c';
+    ctx.fillRect(0, py(z), width, py(z + band) - py(z) + 1);
   }
-
   /* 細かいムラ */
   for (let i = 0; i < 2600; i += 1) {
     const x = Math.random() * width;
     const y = Math.random() * height;
-    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.045)';
-    ctx.fillRect(x, y, 2 + Math.random() * 5, 12 + Math.random() * 30);
+    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.032)' : 'rgba(0,0,0,0.04)';
+    ctx.fillRect(x, y, 2 + Math.random() * 5, 10 + Math.random() * 26);
   }
 
-  /* ゴール前のライン（奥がゴール） */
-  ctx.strokeStyle = 'rgba(255,255,255,0.92)';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(8, 12, width - 16, height - 20);
+  const line = (color = 'rgba(255,255,255,0.9)', w = 4) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = w;
+    ctx.lineCap = 'butt';
+  };
 
-  /* ペナルティエリア（奥） */
-  const boxWidth = width * 0.62;
-  const boxHeight = height * 0.42;
-  ctx.strokeRect((width - boxWidth) / 2, 6, boxWidth, boxHeight);
-  /* ゴールエリア */
-  const smallWidth = width * 0.28;
-  const smallHeight = height * 0.17;
-  ctx.strokeRect((width - smallWidth) / 2, 6, smallWidth, smallHeight);
-  /* ペナルティスポット */
-  const spotY = height * 0.56;
+  /* タッチライン（左右）・ゴールライン（奥） */
+  line('rgba(255,255,255,0.82)', 5);
   ctx.beginPath();
-  ctx.arc(width / 2, spotY, 6, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(255,255,255,0.95)';
-  ctx.fill();
-  /* アーク */
-  ctx.beginPath();
-  ctx.arc(width / 2, spotY, height * 0.24, Math.PI * 0.18, Math.PI * 0.82);
+  ctx.moveTo(px(-planeWidth / 2), py(centerZ - planeDepth / 2));
+  ctx.lineTo(px(-planeWidth / 2), py(centerZ + planeDepth / 2));
+  ctx.moveTo(px(planeWidth / 2), py(centerZ - planeDepth / 2));
+  ctx.lineTo(px(planeWidth / 2), py(centerZ + planeDepth / 2));
   ctx.stroke();
+
+  line('rgba(255,255,255,0.95)', 6);
+  ctx.beginPath();
+  ctx.moveTo(px(-planeWidth / 2), py(goalZ));
+  ctx.lineTo(px(planeWidth / 2), py(goalZ));
+  ctx.stroke();
+
+  /* ペナルティエリア（ゴールラインから 16.5m・幅 40.32m） */
+  line('rgba(255,255,255,0.92)', 5);
+  ctx.strokeRect(px(-20.16), py(goalZ), px(20.16) - px(-20.16), py(goalZ + 16.5) - py(goalZ));
+  /* ゴールエリア（5.5m・幅 18.32m） */
+  ctx.strokeRect(px(-9.16), py(goalZ), px(9.16) - px(-9.16), py(goalZ + 5.5) - py(goalZ));
+
+  /* ペナルティスポットはボールが乗るので描かない（近くで見ると白い塊に見えてしまう） */
+
+  /* ペナルティアーク（スポットから 9.15m・エリアの外側だけ） */
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, py(goalZ + 16.5), width, height - py(goalZ + 16.5));
+  ctx.clip();
+  const r = (9.15 / planeWidth) * width;
+  ctx.beginPath();
+  ctx.arc(px(0), py(spotZ), r, 0, Math.PI * 2);
+  line('rgba(255,255,255,0.9)', 5);
+  ctx.stroke();
+  ctx.restore();
+
+  /* ゴール前の芝の濃淡（奥を少し暗く） */
+  const shade = ctx.createLinearGradient(0, 0, 0, height);
+  shade.addColorStop(0, 'rgba(0,0,0,0.16)');
+  shade.addColorStop(0.28, 'rgba(0,0,0,0.03)');
+  shade.addColorStop(1, 'rgba(0,0,0,0.10)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, width, height);
 
   return el;
 }
