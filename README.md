@@ -1,6 +1,6 @@
 # SHOOTOUT 4 — IPKSF World Penalty Championship
 
-iPhone 縦持ちのPK対決ゲーム（v1.0.1 / Build 17）。
+iPhone 縦持ちのPK対決ゲーム（v1.0.1 / Build 18）。
 `クイック対戦`・`CPU対戦`・`フレンド対戦`・`世界ランキング`・`ロッカー（キャラクター＋4部位）`・
 `IPKSF 公式加盟（PRO・買い切り ¥300）` を、Capacitor 8 + 素の HTML/CSS/JS（ES Modules）で実装しています。
 
@@ -149,7 +149,7 @@ npx cap sync ios            # www → ios/App/App/public
 
 ## バージョン
 
-- **未配信（Build 18 予定・ブランチ `feat/motions-and-goal-voice-only`）**: 12/09〜12/10 受領素材のうち、モーションとゴール音声だけを組み込み（選手モデルは今のまま）
+- v1.0.1 / Build 18（2026-12-11）: 12/09〜12/10 受領素材のうち、モーションとゴール音声だけを組み込み（選手モデルは今のまま）
   - **助走付き PK モーション**（Mixamo `Soccer Penalty Kick`・1.5秒）を1本のアクションに。接触フレームをゲームの0.3秒に合わせる。**左利きはミラーで左足キック**（立ち位置も画面右から）
   - **ジョグを `Strike Foward Jog` に差し替え**
   - **キーパーの横移動**（`Goalkeeper Sidestep`）を、蹴られる前の「間」にランダムな左右で入れる（セーブ方向は見せない）

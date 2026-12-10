@@ -37,17 +37,17 @@ const PNG_1X1 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8B
  * 1. ビルド番号
  * ------------------------------------------------------------------ */
 
-test('Build 17 / v1.0.1 が全ファイルで揃っている', () => {
+test('Build 18 / v1.0.1 が全ファイルで揃っている', () => {
   assert.equal(CONFIG.version, '1.0.1');
-  assert.equal(CONFIG.build, 17);
+  assert.equal(CONFIG.build, 18);
   const pbx = read('ios/App/App.xcodeproj/project.pbxproj');
-  assert.deepEqual([...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((match) => match[1]), ['17', '17']);
+  assert.deepEqual([...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((match) => match[1]), ['18', '18']);
   assert.equal((pbx.match(/MARKETING_VERSION = 1\.0\.1;/g) || []).length, 2);
-  assert.match(read('package.json'), /Build 17/);
-  assert.match(read('src/config.js'), /build: 17/);
-  assert.match(read('README.md'), /v1\.0\.1 \/ Build 17/);
-  assert.match(read('docs/ios-testflight.yml'), /TestFlight Build 17/);
-  assert.match(read('docs/testflight-setup.md'), /\*\*17\*\*/);
+  assert.match(read('package.json'), /Build 18/);
+  assert.match(read('src/config.js'), /build: 18/);
+  assert.match(read('README.md'), /v1\.0\.1 \/ Build 18/);
+  assert.match(read('docs/ios-testflight.yml'), /TestFlight Build 18/);
+  assert.match(read('docs/testflight-setup.md'), /\*\*18\*\*/);
   /* 貼り替え用のワークフロー（docs）が8秒。実ファイル .github/... は GitHub の
      workflows 権限が無いため、トモアキさんがこの docs を貼り替える */
   assert.match(read('docs/ios-testflight.yml'), /roundSeconds: 8/);
@@ -197,7 +197,7 @@ test('結果カードのモデル: 720×900・勝敗・スコア・PKの○×・
   assert.equal(model.info, '7勝3敗 · 勝率70%');
   assert.match(model.tags, /#SHOOTOUT4/);
   assert.match(model.footer, /SHOOTOUT 4/);
-  assert.equal(model.build, 17);
+  assert.equal(model.build, 18);
 });
 
 test('結果カードのモデル: サドンデスは本数が増え、通信対戦は勝ち点を出す', () => {
