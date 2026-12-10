@@ -138,8 +138,8 @@ test('Build 15: 遊び方（12言語）とストア説明文にゴール直接�
   assert.match(store, /tap the spot you want on the goal \(🥅\) itself/);
 });
 
-test('Build 18 / v1.0.1 に全ファイルのビルド番号が揃っている', () => {
-  assert.equal(CONFIG.version, '1.0.1');
+test('Build 18 / v1.0.2 に全ファイルのビルド番号が揃っている', () => {
+  assert.equal(CONFIG.version, '1.0.2');
   assert.equal(CONFIG.build, 18);
 
   const pbx = read('ios/App/App.xcodeproj/project.pbxproj');
@@ -147,10 +147,10 @@ test('Build 18 / v1.0.1 に全ファイルのビルド番号が揃っている',
   assert.deepEqual(builds, ['18', '18']);
 
   const pkg = JSON.parse(read('package.json'));
-  assert.equal(pkg.version, '1.0.1');
+  assert.equal(pkg.version, '1.0.2');
   assert.match(pkg.description, /Build 18/);
   assert.match(read('src/config.js'), /build: 18/);
-  assert.match(read('README.md'), /v1\.0\.1 \/ Build 18/);
+  assert.match(read('README.md'), /v1\.0\.2 \/ Build 18/);
   assert.match(read('docs/testflight-setup.md'), /\*\*18\*\*/);
   assert.match(read('docs/ios-testflight.yml'), /TestFlight Build 18/);
   assert.match(read('docs/android-play.yml'), /versionCode 15/);
