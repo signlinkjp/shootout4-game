@@ -1394,7 +1394,7 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
   /* 蹴る前のキーパーの横移動（Goalkeeper Sidestep）。
      狙いを定めている間、数秒おきに小さく足踏みして「間」を作る。
      飛ぶ方向は見せない（セーブ方向が漏れないよう、左右はランダム）。 */
-  const keeperShuffle = { until: 0, next: 2200 };
+  const keeperShuffle = { until: 0, next: performance.now() + 2200 };
 
   function animateKickers(time) {
     const now = performance.now();
