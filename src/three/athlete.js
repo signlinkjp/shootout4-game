@@ -44,7 +44,10 @@ const ACTIONS = {
   /* キッカー */
   kickerIdle:      { clip: 'kicker_idle', window: [0.0, 4.0], rate: 1 },
   kickerRun:       { clip: 'kicker_run', window: [0.0, 0.8], rate: 1.6, loop: true },
-  kickerKick:      { clip: 'kicker_kick_fast', window: [0.02, 0.62], rate: 1 },
+  /* 助走〜踏込〜キックが1本につながった PK（12/09 受領の Soccer Penalty Kick）。
+     ゲームの蹴る瞬間（助走0.3秒の終わり＝pose 0.33）に、クリップの
+     踏み込み（1.20秒）が重なるように時間を割り振る。左足は mirrorClip で反転。 */
+  kickerKick:      { clip: 'kicker_pk', window: [0.69, 1.46], rate: 1, contact: { pose: 0.33, at: 1.2 }, dip: true },
   kickerCelebrate: { clip: 'kicker_celebrate', window: [0.35, 3.2], rate: 1 },
   kickerDejected:  { clip: 'kicker_miss', window: [0.45, 2.6], rate: 1 },
   /* キーパー */
@@ -54,6 +57,10 @@ const ACTIONS = {
   keeperCatch:     { clip: 'keeper_catch', window: [0.2, 1.6], rate: 1 },
   keeperCelebrate: { clip: 'keeper_celebrate', window: [0.0, 1.87], rate: 1 },
   keeperDejected:  { clip: 'keeper_miss', window: [0.3, 2.9], rate: 1 },
+  /* 蹴られる前の横移動（12/09 受領の Goalkeeper Sidestep・0.53秒）。
+     腰の前後・左右の移動は使わず（位置はゲーム側が決める）、上下だけ乗せて
+     踏み込みで足が地面から浮かないようにする。 */
+  keeperShuffle:   { clip: 'keeper_sidestep', window: [0.0, 0.53], rate: 1, dip: true },
 };
 
 const loader = new GLTFLoader();
@@ -183,6 +190,7 @@ export function createAthlete({ kit = {}, number = 1, keeper = false, gloveColor
     mirror: false,
     clips,
     group,
+    model,
   };
   group.userData.athlete = athlete;
   /* 旧キャラクターと同じ持ち物（stadium.js / snapshot が読む） */
@@ -345,6 +353,19 @@ export function applyAthlete(group, now = performance.now(), opts = {}) {
       }
     }
   }
+  /* 助走付き PK（kicker_pk）は、クリップの腰の上下動（-0.14〜-0.02m）を
+     体の高さにそのまま乗せる。これがないと、踏み込みの瞬間に両足が
+     地面から10cm以上浮いて「走りながら蹴る」ように見える（12/10 確認）。
+     前後の移動はゲーム側の助走（RUN_UP）が決めるので、上下だけを使う。 */
+  if (def.dip && clip.hips) {
+    const f = Math.max(0, Math.min(clip.frames - 1, clipTime(athlete, now) * (clip.fps || 30)));
+    const i0 = Math.floor(f);
+    const i1 = Math.min(clip.frames - 1, i0 + 1);
+    const k = f - i0;
+    athlete.model.position.y = clip.hips[i0][1] + (clip.hips[i1][1] - clip.hips[i0][1]) * k;
+  } else if (athlete.model.position.y !== 0) {
+    athlete.model.position.y = 0;
+  }
   athlete.rig.root.updateMatrixWorld(true);
   placeNumber(group);
 }
@@ -372,10 +393,27 @@ export function kickAthlete(group, pose) {
     setAction(athlete, 'kickerKick', { fade: 90, mirror: athlete.mirror });
   }
   const def = ACTIONS.kickerKick;
-  const span = def.window[1] - def.window[0];
   const t = Math.min(1, Math.max(0, pose));
-  athlete.action.start = performance.now() - (t * span) * 1000;
+  athlete.action.start = performance.now()
+    - ((clipTimeForPose(def, t) - def.window[0]) * 1000) / (athlete.action.speed || 1);
   applyAthlete(group, performance.now());
+}
+
+/**
+ * pose（0＝助走の開始、1＝振り切ったあと）を、クリップの時刻へ。
+ * contact を持つアクション（助走付き PK）は、ゲームの蹴る瞬間（pose 0.33）に
+ * クリップの踏み込みを合わせる。左足はミラーでそのまま左右反転する。
+ */
+function clipTimeForPose(def, pose) {
+  const [start, end] = def.window;
+  const c = def.contact;
+  if (!c) return start + pose * (end - start);
+  if (pose <= c.pose) {
+    const k = c.pose <= 0 ? 1 : pose / c.pose;
+    return start + (c.at - start) * k;
+  }
+  const k = Math.min(1, (pose - c.pose) / (1 - c.pose));
+  return c.at + (end - c.at) * k;
 }
 
 /** 喜び / 悔しがり（顔の向きはそのまま、その場で） */
@@ -393,6 +431,16 @@ export function diveAthlete(group, side) {
   const athlete = group.userData.athlete;
   if (!athlete) return false;
   return setAction(athlete, side > 0 ? 'keeperDiveL' : 'keeperDiveR', { fade: 70 });
+}
+
+/**
+ * 蹴られる前の横移動（左右の駆け引き）。side +1 = 画面右 / -1 = 画面左。
+ * 腰の移動は使わない（位置はゲーム側の keeperOffset が決める）ので、その場で足踏みする。
+ */
+export function shuffleAthlete(group, side) {
+  const athlete = group.userData.athlete;
+  if (!athlete) return false;
+  return setAction(athlete, 'keeperShuffle', { fade: 110, mirror: side < 0 });
 }
 
 /** ダイビングの進み具合（0〜1）でクリップの時刻を決める（ゲームの470msに合わせる） */

@@ -15,12 +15,12 @@ const clips = JSON.parse(read('assets/anim/clips.json'));
  *   ルール・操作・UI はそのまま。3D の見た目だけを刷新したことの確認。
  * ------------------------------------------------------------------ */
 
-test('Build 16: Mixamo クリップ一式が同梱されている（キッカー4種・キーパー6種）', () => {
+test('Build 16: Mixamo クリップ一式が同梱されている（キッカー5種・キーパー7種）', () => {
   const names = Object.keys(clips).sort();
   assert.deepEqual(names, [
     'keeper_catch', 'keeper_celebrate', 'keeper_dive', 'keeper_dive2',
-    'keeper_idle', 'keeper_miss', 'kicker_celebrate', 'kicker_idle',
-    'kicker_kick_fast', 'kicker_miss', 'kicker_run',
+    'keeper_idle', 'keeper_miss', 'keeper_sidestep', 'kicker_celebrate',
+    'kicker_idle', 'kicker_kick_fast', 'kicker_miss', 'kicker_pk', 'kicker_run',
   ]);
   for (const [name, clip] of Object.entries(clips)) {
     assert.ok(clip.frames > 5, `${name}: フレーム数`);
@@ -34,6 +34,12 @@ test('Build 16: Mixamo クリップ一式が同梱されている（キッカー
   }
   /* キッカー待機・PKキック・喜び・悔しがり／キーパー構え・左右ダイブ・キャッチ・喜び・ミス */
   assert.ok(clips.kicker_kick_fast.duration < 1.0, 'キックは短く（ゲームの0.78秒に収まる）');
+  /* 12/09 受領: 助走付き PK（1.5秒・46コマ）／ジョグ／キーパーの横移動（0.53秒） */
+  assert.equal(clips.kicker_pk.frames, 46);
+  assert.ok(Math.abs(clips.kicker_pk.duration - 1.5) < 0.02, `${clips.kicker_pk.duration}`);
+  assert.equal(clips.kicker_run.frames, 40, 'ジョグは Strike Forward Jog（1.3秒）');
+  assert.equal(clips.keeper_sidestep.frames, 17);
+  assert.ok(clips.keeper_sidestep.duration < 0.6);
   assert.ok(clips.keeper_idle.frames > 60);
   assert.ok(clips.keeper_dive.frames > 60);
   assert.ok(clips.keeper_dive2.frames > 60);
@@ -110,7 +116,7 @@ test('Build 16: ピッチの白線は3Dのゴールの位置に合わせてあ�
 test('Build 16: 選手のモーションはゲームの時間割りに合わせてある', () => {
   const athlete = read('src/three/athlete.js');
   /* キックは助走300ms＋飛翔520ms の中の接触（0.78秒）に合わせる */
-  assert.match(athlete, /kickerKick:      \{ clip: 'kicker_kick_fast', window: \[0\.02, 0\.62\], rate: 1 \}/);
+  assert.match(athlete, /kickerKick:      \{ clip: 'kicker_pk', window: \[0\.69, 1\.46\], rate: 1, contact: \{ pose: 0\.33, at: 1\.2 \}, dip: true \}/);
   assert.match(athlete, /kickerIdle:      \{ clip: 'kicker_idle'/);
   assert.match(athlete, /keeperDiveL:     \{ clip: 'keeper_dive'/);
   assert.match(athlete, /keeperDiveR:     \{ clip: 'keeper_dive2'/);

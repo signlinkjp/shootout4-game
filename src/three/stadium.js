@@ -25,7 +25,7 @@ import {
 import {
   loadAthletes, athletesReady, createAthlete, setKit, setNumber,
   idleAthlete, kickAthlete, emoteAthlete, diveAthlete, catchAthlete, poseDive,
-  applyAthlete, disposeAthlete, setAction,
+  shuffleAthlete, applyAthlete, disposeAthlete, setAction,
 } from './athlete.js';
 
 /* ピッチの寸法（メートル）。ペナルティスポットからゴールまで 11m */
@@ -1391,6 +1391,11 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
     };
   }
 
+  /* 蹴る前のキーパーの横移動（Goalkeeper Sidestep）。
+     狙いを定めている間、数秒おきに小さく足踏みして「間」を作る。
+     飛ぶ方向は見せない（セーブ方向が漏れないよう、左右はランダム）。 */
+  const keeperShuffle = { until: 0, next: 2200 };
+
   function animateKickers(time) {
     const now = performance.now();
     const shooter = kickers[state.activeKicker];
@@ -1409,7 +1414,13 @@ export function createStadium(canvas, { night = false, quality = 'high' } = {}) 
       placeKeeper();
       if (keeper.userData.athlete) {
         if (emoting) athleteEmote(keeper, emote.keeper);
-        else idleAthlete(keeper, time, 0);
+        else if (now < keeperShuffle.until) applyAthlete(keeper, now);
+        else if (now > keeperShuffle.next) {
+          keeperShuffle.until = now + 560;
+          keeperShuffle.next = now + 2600 + Math.random() * 3400;
+          shuffleAthlete(keeper, Math.random() < 0.5 ? 1 : -1);
+          applyAthlete(keeper, now);
+        } else idleAthlete(keeper, time, 0);
         return;
       }
       keeper.position.y = Math.sin(time * 1.9) * 0.012;

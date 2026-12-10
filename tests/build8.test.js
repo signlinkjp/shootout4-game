@@ -26,6 +26,7 @@ const SFX = [
   'mens-yeah1.mp3',
   'people-shout-oo1.mp3',
   'people-performance-uwaa1.mp3',
+  'goal-voice.mp3',
 ];
 
 /* ------------------------------------------------------------------ *\
@@ -49,7 +50,7 @@ test('Build 17 / v1.0.1 が全ファイルで揃っている', () => {
  * 2. MP3 素材
  * ------------------------------------------------------------------ */
 
-test('効果音ラボの MP3 6本が assets/sfx にあり、MPEG の音声として読める', () => {
+test('効果音ラボの MP3 6本と「ゴーーール！」が assets/sfx にあり、MPEG の音声として読める', () => {
   let total = 0;
   for (const name of SFX) {
     const path = resolve(ROOT, 'assets/sfx', name);
@@ -99,6 +100,7 @@ test('audio.js: fetch → decodeAudioData → バス再生。失敗時はシン�
   assert.match(audio, /mens-yeah1\.mp3/);
   assert.match(audio, /people-shout-oo1\.mp3/);
   assert.match(audio, /people-performance-uwaa1\.mp3/);
+  assert.match(audio, /goal-voice\.mp3/);
   assert.match(audio, /fetch\(sampleUrl\(key\)/);
   assert.match(audio, /decodeAudioData\(bytes\.slice\(0\)\)/);
   assert.match(audio, /function playSample\(key/);
@@ -238,7 +240,7 @@ test('MP3 をデコードできたら、ゴール/セーブ/ミス/決着が本�
     assert.equal(audio.unlockAudio(), true);
     const ready = await waitFor(() => Object.values(audio.audioState().samples).every((value) => value === 'ready'));
     assert.equal(ready, true, JSON.stringify(audio.audioState().samples));
-    assert.deepEqual(Object.values(audio.audioState().samples), ['ready', 'ready', 'ready', 'ready', 'ready', 'ready']);
+    assert.deepEqual(Object.values(audio.audioState().samples), ['ready', 'ready', 'ready', 'ready', 'ready', 'ready', 'ready']);
 
     assert.deepEqual(audio.voice('goal'), { kind: 'goal', mode: 'showcase' });
     assert.equal(audio.audioState().voice.source, 'mp3', 'ゴールは MP3');
@@ -271,7 +273,7 @@ test('MP3 が取れない環境ではエラーを出さず、従来のシンセ�
     audio.configureAudio({ sound: true, bgm: false });
     assert.equal(audio.unlockAudio(), true);
     await waitFor(() => Object.values(audio.audioState().samples).every((value) => value === 'failed'));
-    assert.deepEqual(Object.values(audio.audioState().samples), ['failed', 'failed', 'failed', 'failed', 'failed', 'failed']);
+    assert.deepEqual(Object.values(audio.audioState().samples), ['failed', 'failed', 'failed', 'failed', 'failed', 'failed', 'failed']);
 
     assert.deepEqual(audio.voice('goal'), { kind: 'goal', mode: 'showcase' });
     assert.equal(audio.audioState().voice.source, 'synth');

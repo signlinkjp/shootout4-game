@@ -335,6 +335,8 @@ export const SFX_FILES = Object.freeze({
   yeah: 'mens-yeah1.mp3', /* 男衆の「イエーイ！」 */
   oo: 'people-shout-oo1.mp3', /* 男声の「オーッ！」 */
   uwaa: 'people-performance-uwaa1.mp3', /* 「わぁーーっ♪」の歓声 */
+  /* Build 19: トモアキさん本人の「ゴーーール！」（12/10 受領・ピッチ/EQ/残響を加工） */
+  goalVoice: 'goal-voice.mp3',
 });
 
 const SFX_BASE = 'assets/sfx/';
@@ -596,13 +598,18 @@ export function gloveClear() {
  * どよめき／落胆）へそのまま落ちる。どちらの道でも途中で throw しない。
  * ------------------------------------------------------------------ */
 
-/** ゴール: スタジアム大歓声 ＋ エアーホーン ＋ 勝利ファンファーレ ＋ 男衆の「イエーイ！」 */
+/**
+ * ゴール: 「ゴーーール！」の声 → スタジアムの歓声 → ホーン → ファンファーレ。
+ *   声が主役なので、ホーンとファンファーレは声が終わる頃（0.9秒後・1.35秒後）へ
+ *   ずらして重ならないようにする（12/10 受領の声を加工して同梱）。
+ */
 function goalShowcase() {
   const played = playSamples([
-    { key: 'cheer', gain: 0.55, bus: 'crowdBus' },
-    { key: 'horn', gain: 0.46, delay: 0.04 },
-    { key: 'fanfare', gain: 0.4, delay: 0.16 },
-    { key: 'yeah', gain: 0.26, delay: 0.36, bus: 'crowdBus' },
+    { key: 'goalVoice', gain: 0.62, delay: 0.06 },
+    { key: 'cheer', gain: 0.42, delay: 0.12, bus: 'crowdBus' },
+    { key: 'horn', gain: 0.42, delay: 0.95 },
+    { key: 'fanfare', gain: 0.4, delay: 1.35 },
+    { key: 'yeah', gain: 0.24, delay: 1.5, bus: 'crowdBus' },
   ]);
   if (!played) {
     stadiumHorn();

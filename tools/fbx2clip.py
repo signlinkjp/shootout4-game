@@ -25,6 +25,7 @@ target's own rest frame. Hips translation is converted to metres.
 """
 import json
 import math
+import re
 import struct
 import sys
 import zlib
@@ -207,8 +208,9 @@ def read_scene(path):
     for m in objs.find('Model'):
         mid = m.props[0]
         name = m.props[1].split('\x00')[0]
-        if name.startswith('mixamorig:'):
-            name = name[len('mixamorig:'):]
+        # Mixamo の書き出しによって接頭辞の数字が変わる（mixamorig: / mixamorig5:
+        # / mixamorig2: …）。数字付きでも同じ骨格なので、まとめて外す。
+        name = re.sub(r'^mixamorig\d*:', '', name)
         props = _pp70(m)
         models[mid] = {'id': mid, 'name': name, 'props': props}
     by_name = {m['name']: m for m in models.values()}

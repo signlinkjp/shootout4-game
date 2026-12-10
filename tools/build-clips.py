@@ -20,8 +20,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCES = {
     # ---- キッカー ----
     'kicker_idle':      ('offensive_idle.fbx', 0.0, 4.0),
-    'kicker_run':       ('jog_forward.fbx', None, None),
+    'kicker_run':       ('strike_jog.fbx', None, None),
     'kicker_kick_fast': ('kick_soccerball.fbx', None, None),
+    # 12/09受領: 助走〜踏込〜キックが1本につながったPK（左右の左足版は mirrorClip で作る）
+    'kicker_pk':        ('penalty_kick_runup.fbx', None, None),
     'kicker_celebrate': ('victory.fbx', 0.0, 3.2),
     'kicker_miss':      ('knocked_out.fbx', 0.0, 2.6),
     # ---- キーパー ----
@@ -31,6 +33,8 @@ SOURCES = {
     'keeper_catch':     ('goalkeeper_catch.fbx', None, None),
     'keeper_miss':      ('goalkeeper_miss.fbx', None, None),
     'keeper_celebrate': ('victory_idle.fbx', None, None),
+    # 12/09受領: 蹴る前の横移動（いままで待機だけだった「間」を埋める）
+    'keeper_sidestep':  ('goalkeeper_sidestep.fbx', None, None),
 }
 
 
