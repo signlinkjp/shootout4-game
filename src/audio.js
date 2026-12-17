@@ -458,7 +458,17 @@ function ensureSamples() {
   for (const key of Object.keys(SFX_FILES)) {
     const status = state.sampleState[key];
     if (status === 'loading' || status === 'decoding' || status === 'ready' || status === 'bytes') continue;
-    if (status === 'failed' && now - (state.sampleAt[key] || 0) < 15000) continue;
+    if (status === 'failed') {
+      const since = now - (state.sampleAt[key] || 0);
+      /* Build 19: 生バイトが手元にあるなら、取り直さずにデコードだけやり直す。
+         操作前（suspended）に失敗したデコードも、操作後なら通ることがある */
+      if (state.sampleBytes[key] && since > 2000) {
+        state.sampleAt[key] = now;
+        decodeSample(key);
+        continue;
+      }
+      if (since < 15000) continue;
+    }
     state.sampleState[key] = 'loading';
     state.sampleAt[key] = now;
     let request = null;
