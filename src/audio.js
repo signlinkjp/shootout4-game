@@ -5,7 +5,7 @@
  *  国別の歓声は countries.js の crowd（明るさ・密度・チャント・太鼓）から作る。
  *  設定: 効果音 / BGM / バイブ / ゴール声 は独立に ON/OFF。
  *
- *  Build 19: ゴールの「ゴーーーール！」（男性アナウンサー）を最初のゴールから
+ *  Build 19: ゴールの「ゴーーーール！」（本人の声）を最初のゴールから
  *  確実に鳴らすため、アプリを開いた時点で先に取りに行って（preloadSamples）、
  *  デコードを終える。それでも間に合わなかったときはデコード完了を待って
  *  鳴らす（playSampleOrQueue）。無音スキップはしない。
@@ -364,7 +364,7 @@ export function purchaseChime(ok = true) {
  *   最初のゴールまでにデコードを終えさせる。
  */
 export const SFX_FILES = Object.freeze({
-  /* Build 19: 熱い男性アナウンサーの「GOOOAAAL!!」（生成音声を低く太く加工） */
+  /* ゴールの主役「GOOOAAAL!!」（Build 19 で加工版から元の本人の声へ戻した） */
   goalVoice: 'goal-voice.mp3',
   cheer: 'people-stadium-cheer1.mp3', /* スタジアムの大歓声＋拍手 */
   horn: 'air-horn1.mp3', /* エアーホーン */
@@ -719,7 +719,7 @@ export function gloveClear() {
 /**
  * ゴール: 「ゴーーール！」の声 → スタジアムの歓声 → ホーン → ファンファーレ。
  *   声が主役なので、ホーンとファンファーレは声が終わる頃（0.9秒後・1.35秒後）へ
- *   ずらして重ならないようにする（Build 19 の男性アナウンサーの声を同梱）。
+ *   ずらして重ならないようにする（Build 19 で元の声を同梱）。
  */
 function goalShowcase() {
   /* Build 19: 設定「ゴール声」OFF なら声だけを外す（歓声・ホーン・ファンファーレは残る）。

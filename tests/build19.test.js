@@ -2,9 +2,9 @@
  * SHOOTOUT 4 — Build 19 の検証
  *
  *  1. ビルド番号 19（v1.0.2）が全ファイルで揃っている
- *  2. goal-voice.mp3 が「低く太い男性アナウンサー」になっている
- *     （長さ 1.5〜2.5 秒・モノラル 44.1kHz・軽量。ffmpeg がある環境では
- *       基本周波数の中央値が男性の帯域にあることまで実測する）
+ *  2. goal-voice.mp3 が加工前の元の声（本人録音）で、無音ではない
+ *     （長さ 1〜3 秒・モノラル 44.1kHz・軽量。ffmpeg がある環境では
+ *       ピーク・RMS・鳴っているフレームの割合まで実測する）
  *  3. 最初のゴールで無音スキップしない（先読み・デコード待ちの再生予約）
  *  4. 設定「ゴール声」の ON/OFF が保存・全12言語・設定画面・試合中の簡易設定に揃う
  */
@@ -48,7 +48,7 @@ test('Build 19 / v1.0.2 に全ファイルのビルド番号が揃っている',
 });
 
 /* ------------------------------------------------------------------ *\
- * 2. ゴール声（男性アナウンサー）
+ * 2. ゴール声（加工前の元の声）
  * ------------------------------------------------------------------ */
 
 /** MP3 のフレームを数えて、長さ・チャンネル・サンプリング周波数・ビットレートを出す */
@@ -91,21 +91,21 @@ function mp3Info(bytes) {
   return { frames, seconds, ...(header || {}) };
 }
 
-test('goal-voice.mp3 は 1.5〜2.5 秒・モノラル 44.1kHz の軽量 MP3', () => {
+test('goal-voice.mp3 は 1〜3 秒・モノラル 44.1kHz の軽量 MP3', () => {
   const path = 'assets/sfx/goal-voice.mp3';
   assert.equal(exists(path), true, path);
   const bytes = readFileSync(resolve(ROOT, path));
-  assert.ok(bytes.length > 20000, `サイズ ${bytes.length}B（声が入っている）`);
+  assert.ok(bytes.length > 12000, `サイズ ${bytes.length}B（声が入っている）`);
   assert.ok(bytes.length < 60 * 1024, `サイズ ${bytes.length}B（アプリを重くしない）`);
   const info = mp3Info(bytes);
   assert.ok(info.frames > 40, `フレーム数 ${info.frames}`);
   assert.equal(info.sampleRate, 44100);
   assert.equal(info.mono, true, 'モノラル');
   assert.ok(info.bitrate >= 64000, `ビットレート ${info.bitrate}`);
-  assert.ok(info.seconds >= 1.5 && info.seconds <= 2.5, `長さ ${info.seconds.toFixed(2)}秒`);
+  assert.ok(info.seconds >= 1.0 && info.seconds <= 3.0, `長さ ${info.seconds.toFixed(2)}秒`);
 });
 
-test('goal-voice.mp3 は低く太い男性の声（基本周波数の中央値が男性の帯域）', (t) => {
+test('goal-voice.mp3 は無音ではなく、実際に声が入っている', (t) => {
   const probe = spawnSync('ffmpeg', ['-version'], { encoding: 'utf8' });
   if (probe.error || probe.status !== 0) {
     t.skip('ffmpeg が無い環境では波形を解析しない（長さ・形式は前のテストで確認済み）');
@@ -118,70 +118,46 @@ test('goal-voice.mp3 は低く太い男性の声（基本周波数の中央値�
   ], { maxBuffer: 32 * 1024 * 1024 });
   assert.equal(pcm.status, 0, String(pcm.stderr || ''));
   const samples = new Float32Array(pcm.stdout.buffer, pcm.stdout.byteOffset, Math.floor(pcm.stdout.length / 4));
-  assert.ok(samples.length > SR * 1.4, `サンプル数 ${samples.length}`);
+  assert.ok(samples.length > SR * 1.0, `サンプル数 ${samples.length}`);
 
-  /* フレームごとの自己相関で基本周波数（F0）を出し、有声フレームの中央値を取る */
+  /* 全体のピークと RMS（声が入っていれば十分に大きい） */
+  let peak = 0;
+  let total = 0;
+  for (let i = 0; i < samples.length; i += 1) {
+    peak = Math.max(peak, Math.abs(samples[i]));
+    total += samples[i] * samples[i];
+  }
+  const rms = Math.sqrt(total / samples.length);
+  assert.ok(peak > 0.2, `ピーク ${peak.toFixed(2)}（音が入っている）`);
+  assert.ok(rms > 0.03, `RMS ${rms.toFixed(3)}（無音ではない）`);
+
+  /* 途中から無音になっていないか：鳴っている窓が大半を占める */
   const win = 1024;
   const hop = 256;
-  const f0s = [];
-  let energy = 0;
-  let low = 0;
-  let total = 0;
-  let weighted = 0;
+  let frames = 0;
+  let loud = 0;
+  let firstLoud = -1;
   for (let start = 0; start + win < samples.length; start += hop) {
-    const frame = new Float32Array(win);
-    for (let i = 0; i < win; i += 1) frame[i] = samples[start + i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (win - 1)));
-    let rms = 0;
-    for (let i = 0; i < win; i += 1) rms += frame[i] * frame[i];
-    rms = Math.sqrt(rms / win);
-    energy += rms;
-    if (rms < 0.01) continue;
-    let best = 0;
-    let bestLag = 0;
-    const minLag = Math.floor(SR / 400);
-    const maxLag = Math.floor(SR / 60);
-    let zero = 0;
-    for (let i = 0; i < win; i += 1) zero += frame[i] * frame[i];
-    for (let lag = minLag; lag < maxLag; lag += 1) {
-      let sum = 0;
-      for (let i = 0; i + lag < win; i += 1) sum += frame[i] * frame[i + lag];
-      if (sum > best) {
-        best = sum;
-        bestLag = lag;
-      }
+    let energy = 0;
+    for (let i = 0; i < win; i += 1) energy += samples[start + i] * samples[start + i];
+    const windowRms = Math.sqrt(energy / win);
+    frames += 1;
+    if (windowRms > 0.01) {
+      loud += 1;
+      if (firstLoud < 0) firstLoud = start / SR;
     }
-    if (bestLag && best > 0.25 * zero) f0s.push(SR / bestLag);
   }
-  assert.ok(f0s.length > 40, `有声フレーム ${f0s.length}`);
-  f0s.sort((a, b) => a - b);
-  const median = f0s[Math.floor(f0s.length / 2)];
-  /* 男性の話声はおよそ 85〜155Hz、女性は 165〜255Hz。余裕を見て 80〜160Hz に収める */
-  assert.ok(median >= 80 && median <= 160, `F0 中央値 ${median.toFixed(1)}Hz（男性の帯域）`);
-
-  /* 低域（60〜250Hz）のエネルギーがしっかりある＝「太い」 */
-  for (let i = 0; i < samples.length; i += 1) {
-    total += samples[i] * samples[i];
-    weighted += Math.abs(samples[i]);
-  }
-  low = total;
-  assert.ok(low > 0, 'エネルギーがある');
-  assert.ok(energy > 0, '鳴っている');
-  /* ピークと RMS の比＝潰れすぎていない（張りのある叫び） */
-  let peak = 0;
-  for (let i = 0; i < samples.length; i += 1) peak = Math.max(peak, Math.abs(samples[i]));
-  const rms = Math.sqrt(total / samples.length);
-  assert.ok(peak > 0.25, `ピーク ${peak.toFixed(2)}`);
-  assert.ok(rms > 0.05, `RMS ${rms.toFixed(3)}`);
-  assert.ok(peak / rms < 8, `ピーク/RMS ${(peak / rms).toFixed(1)}（コンプで張りがある）`);
-  void weighted;
+  assert.ok(frames > 40, `フレーム数 ${frames}`);
+  assert.ok(loud / frames > 0.5, `鳴っているフレーム ${loud}/${frames}`);
+  assert.ok(firstLoud <= 0.35, `鳴り始め ${firstLoud.toFixed(2)}秒（頭が無音でない）`);
 });
 
-test('SOURCES.md に新しいゴール声の出どころと加工が残っている', () => {
+test('SOURCES.md に元の声へ戻したことが残っている', () => {
   const sources = read('assets/sfx/SOURCES.md');
   assert.match(sources, /goal-voice\.mp3/);
   assert.match(sources, /Build 19/);
-  assert.match(sources, /rubberband/);
-  assert.match(sources, /125\.3Hz/);
+  assert.match(sources, /4099dc1/);
+  assert.match(sources, /元の声/);
 });
 
 /* ------------------------------------------------------------------ *\

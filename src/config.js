@@ -50,7 +50,7 @@ export const DEFAULT_PREFS = Object.freeze({
   sound: true,
   bgm: true,
   vibrate: true,
-  /* Build 19: ゴールの「ゴーーーール！」（男性アナウンサーの声）だけを切り替える。既定 ON */
+  /* Build 19: ゴールの「ゴーーーール！」（実況の声）だけを切り替える。既定 ON */
   goalVoice: true,
   size: 'standard',
   night: false,
