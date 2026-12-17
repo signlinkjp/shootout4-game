@@ -236,8 +236,8 @@ test('4c. キーパーの選択は「画面で押した位置」と一致する�
  * 5. ビルド番号
  * ------------------------------------------------------------------ */
 
-test('5. Build 19 / v1.0.2 で揃っている', () => {
-  assert.equal(CONFIG.version, '1.0.2');
+test('5. Build 19 / v1.0.3 で揃っている', () => {
+  assert.equal(CONFIG.version, '1.0.3');
   assert.equal(CONFIG.build, 19);
   assert.equal((read('ios/App/App.xcodeproj/project.pbxproj').match(/CURRENT_PROJECT_VERSION = 19;/g) || []).length, 2);
 });

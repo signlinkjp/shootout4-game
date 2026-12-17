@@ -1,7 +1,7 @@
 /**
  * SHOOTOUT 4 — Build 19 の検証
  *
- *  1. ビルド番号 19（v1.0.2）が全ファイルで揃っている
+ *  1. ビルド番号 19（v1.0.3）が全ファイルで揃っている
  *  2. goal-voice.mp3 が加工前の元の声（本人録音）で、無音ではない
  *     （長さ 1〜3 秒・モノラル 44.1kHz・軽量。ffmpeg がある環境では
  *       ピーク・RMS・鳴っているフレームの割合まで実測する）
@@ -37,8 +37,8 @@ function fakeStorage(initial = {}) {
  * 1. ビルド番号
  * ------------------------------------------------------------------ */
 
-test('Build 19 / v1.0.2 に全ファイルのビルド番号が揃っている', () => {
-  assert.equal(CONFIG.version, '1.0.2');
+test('Build 19 / v1.0.3 に全ファイルのビルド番号が揃っている', () => {
+  assert.equal(CONFIG.version, '1.0.3');
   assert.equal(CONFIG.build, 19);
   const pbx = read('ios/App/App.xcodeproj/project.pbxproj');
   assert.deepEqual([...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((match) => match[1]), ['19', '19']);

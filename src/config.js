@@ -8,7 +8,7 @@ export const CONFIG = Object.freeze({
   title: 'SHOOTOUT 4',
   brand: 'IPKSF',
   federation: 'INTERNATIONAL PENALTY KICK SHOOTOUT FEDERATION',
-  version: '1.0.2',
+  version: '1.0.3',
   build: 19,
   bundleId: 'jp.signlink.Shootout4',
   qrBaseUrl: 'https://signlinkjp.github.io/shootout4-game/',
