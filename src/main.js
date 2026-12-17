@@ -37,7 +37,7 @@ import {
   unlockAudio, configureAudio, click, select as selectSound, whistle, kickSound, netSound,
   gloveSound, goalRoar, countdownTick, startCrowd, stopCrowd, crowdSurge,
   openingCrowd, audioState, uiSwitch, purchaseChime, testSound, voice, champion, ensureAudioRunning,
-  suspendForBackground, resumeFromBackground,
+  suspendForBackground, resumeFromBackground, preloadSamples,
 } from './audio.js';
 import {
   initialEntitlement, refreshEntitlement, purchase, restore, loadPrice, clearEntitlement,
@@ -115,7 +115,7 @@ function applyTheme() {
   document.documentElement.dataset.size = TEXT_SIZES.includes(prefs.size) ? prefs.size : 'standard';
   document.documentElement.lang = prefs.language;
   document.title = CONFIG.title;
-  configureAudio({ sound: prefs.sound, bgm: prefs.bgm, vibrate: prefs.vibrate });
+  configureAudio({ sound: prefs.sound, bgm: prefs.bgm, vibrate: prefs.vibrate, goalVoice: prefs.goalVoice });
 }
 
 function persist() {
@@ -1774,6 +1774,8 @@ function onAppVisible() {
 
 async function boot() {
   applyTheme();
+  /* Build 19: 最初のゴールまでに効果音のデコードを終わらせておく（無音スキップ対策） */
+  preloadSamples();
   const qrParam = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('qr') : null;
   if (qrParam && qrParam.trim()) {
     qrGuest.active = true;

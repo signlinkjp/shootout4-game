@@ -9,7 +9,7 @@ export const CONFIG = Object.freeze({
   brand: 'IPKSF',
   federation: 'INTERNATIONAL PENALTY KICK SHOOTOUT FEDERATION',
   version: '1.0.2',
-  build: 18,
+  build: 19,
   bundleId: 'jp.signlink.Shootout4',
   qrBaseUrl: 'https://signlinkjp.github.io/shootout4-game/',
 
@@ -50,6 +50,8 @@ export const DEFAULT_PREFS = Object.freeze({
   sound: true,
   bgm: true,
   vibrate: true,
+  /* Build 19: ゴールの「ゴーーーール！」（男性アナウンサーの声）だけを切り替える。既定 ON */
+  goalVoice: true,
   size: 'standard',
   night: false,
   flash: true,

@@ -84,6 +84,8 @@ export const BASE = {
     goalTapHint: 'ゴールを直接タップしても選べます',
 
     settingsTitle: '設定', sound: '効果音', bgm: 'BGM', vibrate: 'バイブ', textSize: '文字サイズ',
+    goalVoice: 'ゴール声',
+    goalVoiceHint: 'ゴールの瞬間に入る実況の「ゴーーーール！」だけを切り替えます（歓声・ホーンは効果音の設定に従います）。',
     size_standard: '標準', size_large: '大', size_extra: '特大', language: '言語',
     timeOfDay: '時間帯', dayMode: 'デイ', nightMode: 'ナイター', replayIntro: 'オープニングを再生',
     restorePurchases: '購入を復元', resetAll: 'データをリセット', resetAllConfirm: '保存した設定と戦績を消しますか？',
@@ -258,6 +260,8 @@ export const BASE = {
     goalTapHint: 'You can also tap the goal',
 
     settingsTitle: 'Settings', sound: 'Sound', bgm: 'Music', vibrate: 'Vibration', textSize: 'Text size',
+    goalVoice: 'Goal voice',
+    goalVoiceHint: 'Switches only the announcer shout ("GOOOAAAL!") at the moment of the goal. Cheers and horns follow the Sound setting.',
     size_standard: 'Standard', size_large: 'Large', size_extra: 'Extra large', language: 'Language',
     timeOfDay: 'Time of day', dayMode: 'Day', nightMode: 'Night', replayIntro: 'Replay opening',
     restorePurchases: 'Restore purchases', resetAll: 'Reset data', resetAllConfirm: 'Delete your settings and record?',
@@ -432,6 +436,8 @@ export const BASE = {
     goalTapHint: '也可以直接点球门选择',
 
     settingsTitle: '设置', sound: '音效', bgm: '音乐', vibrate: '震动', textSize: '文字大小',
+    goalVoice: '进球人声',
+    goalVoiceHint: '只切换进球瞬间的解说吼声「GOOOAAAL!」（欢呼与喇叭音效跟随「音效」设置）。',
     size_standard: '标准', size_large: '大', size_extra: '特大', language: '语言',
     timeOfDay: '时段', dayMode: '白天', nightMode: '夜场', replayIntro: '重播开场',
     restorePurchases: '恢复购买', resetAll: '重置数据', resetAllConfirm: '删除设置和战绩？',
@@ -606,6 +612,8 @@ export const BASE = {
     goalTapHint: '也可以直接點球門選擇',
 
     settingsTitle: '設定', sound: '音效', bgm: '音樂', vibrate: '震動', textSize: '文字大小',
+    goalVoice: '進球人聲',
+    goalVoiceHint: '只切換進球瞬間的轉播吼聲「GOOOAAAL!」（歡呼與喇叭音效跟隨「音效」設定）。',
     size_standard: '標準', size_large: '大', size_extra: '特大', language: '語言',
     timeOfDay: '時段', dayMode: '白天', nightMode: '夜場', replayIntro: '重播開場',
     restorePurchases: '恢復購買', resetAll: '重設資料', resetAllConfirm: '刪除設定和戰績？',
@@ -780,6 +788,8 @@ export const BASE = {
     goalTapHint: '골대를 직접 눌러도 선택됩니다',
 
     settingsTitle: '설정', sound: '효과음', bgm: '음악', vibrate: '진동', textSize: '글자 크기',
+    goalVoice: '골 소리',
+    goalVoiceHint: '골이 들어가는 순간의 중계 음성 "GOOOAAAL!"만 끄고 켭니다(환호와 호른은 효과음 설정을 따릅니다).',
     size_standard: '표준', size_large: '크게', size_extra: '아주 크게', language: '언어',
     timeOfDay: '시간대', dayMode: '낮', nightMode: '야간', replayIntro: '오프닝 다시 보기',
     restorePurchases: '구매 복원', resetAll: '데이터 초기화', resetAllConfirm: '설정과 전적을 삭제할까요?',

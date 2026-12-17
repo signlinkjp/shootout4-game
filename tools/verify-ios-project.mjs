@@ -124,6 +124,8 @@ try {
     'www/assets/sfx/people-stadium-cheer1.mp3', 'www/assets/sfx/air-horn1.mp3',
     'www/assets/sfx/trumpet1.mp3', 'www/assets/sfx/mens-yeah1.mp3',
     'www/assets/sfx/people-shout-oo1.mp3', 'www/assets/sfx/people-performance-uwaa1.mp3',
+    /* Build 19: ゴールの「ゴーーーール！」（男性アナウンサー） */
+    'www/assets/sfx/goal-voice.mp3',
   ];
   check('www: 配布用ファイルが作れる', www.every((path) => exists(path)), www.filter((path) => !exists(path)));
   const index = read('www/index.html');

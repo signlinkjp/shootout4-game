@@ -151,6 +151,7 @@ export function quickSettingsView({ t, prefs }) {
         <button type="button" class="iconbtn iconbtn--small" data-quick="close" aria-label="${esc(t('close'))}">${icon('close')}</button>
       </div>
       ${row('sound', prefs.sound)}
+      ${row('goalVoice', prefs.goalVoice !== false)}
       ${row('bgm', prefs.bgm)}
       ${row('vibrate', prefs.vibrate)}
       <button type="button" class="btn btn--ghost btn--block" data-quick="close">${esc(t('close'))}</button>
@@ -165,8 +166,10 @@ export function settingsView({ t, prefs, entitled, registered = false, languages
     body: `
       <section class="panel">
         ${toggleRow('sound', prefs.sound, t)}
+        ${toggleRow('goalVoice', prefs.goalVoice !== false, t)}
         ${toggleRow('bgm', prefs.bgm, t)}
         ${toggleRow('vibrate', prefs.vibrate, t)}
+        <p class="mini" data-testid="goal-voice-note">${esc(t('goalVoiceHint'))}</p>
       </section>
 
       <section class="panel">

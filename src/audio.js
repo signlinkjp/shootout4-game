@@ -3,7 +3,12 @@
  *
  *  iPhond / WKWebView でも操作のたびに AudioContext を起こし直す。
  *  国別の歓声は countries.js の crowd（明るさ・密度・チャント・太鼓）から作る。
- *  設定: 効果音 / BGM / バイブ は独立に ON/OFF。
+ *  設定: 効果音 / BGM / バイブ / ゴール声 は独立に ON/OFF。
+ *
+ *  Build 19: ゴールの「ゴーーーール！」（男性アナウンサー）を最初のゴールから
+ *  確実に鳴らすため、アプリを開いた時点で先に取りに行って（preloadSamples）、
+ *  デコードを終える。それでも間に合わなかったときはデコード完了を待って
+ *  鳴らす（playSampleOrQueue）。無音スキップはしない。
  */
 
 const state = {
@@ -19,7 +24,7 @@ const state = {
   musicTimer: null,
   musicStep: 0,
   noise: null,
-  settings: { sound: true, bgm: true, vibrate: true },
+  settings: { sound: true, bgm: true, vibrate: true, goalVoice: true },
   country: null,
   unlocked: false,
   backgrounded: false,
@@ -32,6 +37,10 @@ const state = {
   sampleBytes: Object.create(null),
   sampleState: Object.create(null),
   sampleAt: Object.create(null),
+  /* Build 19: デコード待ちの再生予約（最初のゴールで声が抜けないように） */
+  pendingPlays: Object.create(null),
+  /* Build 19: ゴール声が何回・どう鳴ったか（テストと実機確認用） */
+  goalVoiceStats: { plays: 0, deferred: 0, missed: 0, skipped: 0 },
   /* Build 5/6: バックグラウンドから戻った最初の操作で、1回だけ強制的に音を起こし直す */
   needsGestureRecovery: false,
 };
@@ -83,7 +92,12 @@ function createContext() {
   /* Build 8: デコード済みバッファは古い Context のもの。生バイトから作り直す
      （iOS で復帰時に Context を捨てても、MP3 を取り直さずに済む） */
   state.samples = Object.create(null);
-  for (const key of Object.keys(state.sampleBytes)) decodeSample(key);
+  for (const key of Object.keys(state.sampleBytes)) {
+    /* Build 19: 古い Context で始まったデコードはもう返ってこない。
+       'decoding' のまま残すと二度とデコードされないので、'bytes' に戻す */
+    state.sampleState[key] = 'bytes';
+    decodeSample(key);
+  }
   applyVolumes();
   return true;
 }
@@ -141,6 +155,23 @@ export function unlockAudio() {
   } catch {
     return false;
   }
+}
+
+/**
+ * Build 19: アプリを開いた時点で効果音を取りに行ってデコードしておく。
+ * 最初のゴールはアプリ起動から数秒後なので、ここで始めておけば間に合う。
+ * ジェスチャーの前に通信するだけで、音は出さない（iOS の自動再生制限に触れない）。
+ */
+export function preloadSamples() {
+  if (!state.ctx) {
+    /* AudioContext は「作るだけ」なら操作前でもよい（suspended のまま）。
+       起こすのは unlockAudio()。ここではデコードの器が要るだけ。 */
+    if (!createContext()) return {};
+  } else if (state.ctx.state === 'closed') {
+    if (!createContext()) return {};
+  }
+  ensureSamples();
+  return audioState().samples;
 }
 
 export function configureAudio(settings) {
@@ -327,16 +358,20 @@ export function purchaseChime(ok = true) {
  *   返し、呼び出し側（SHOWCASE）が従来の Web Audio シンセ音へ落ちる。
  * ------------------------------------------------------------------ */
 
-/** 使う MP3（すべて assets/sfx/ に同梱） */
+/**
+ * 使う MP3（すべて assets/sfx/ に同梱）。
+ * ！ 並び順が取得の優先順。ゴールの主役（goalVoice）を先頭にして、
+ *   最初のゴールまでにデコードを終えさせる。
+ */
 export const SFX_FILES = Object.freeze({
+  /* Build 19: 熱い男性アナウンサーの「GOOOAAAL!!」（生成音声を低く太く加工） */
+  goalVoice: 'goal-voice.mp3',
   cheer: 'people-stadium-cheer1.mp3', /* スタジアムの大歓声＋拍手 */
   horn: 'air-horn1.mp3', /* エアーホーン */
   fanfare: 'trumpet1.mp3', /* ラッパのファンファーレ */
   yeah: 'mens-yeah1.mp3', /* 男衆の「イエーイ！」 */
   oo: 'people-shout-oo1.mp3', /* 男声の「オーッ！」 */
   uwaa: 'people-performance-uwaa1.mp3', /* 「わぁーーっ♪」の歓声 */
-  /* Build 19: トモアキさん本人の「ゴーーール！」（12/10 受領・ピッチ/EQ/残響を加工） */
-  goalVoice: 'goal-voice.mp3',
 });
 
 const SFX_BASE = 'assets/sfx/';
@@ -351,37 +386,65 @@ function sampleUrl(key) {
   }
 }
 
+/**
+ * デコードが終わったことを、待っている再生予約へ知らせる（Build 19）。
+ * 予約は「そのゴールの瞬間」だけのものなので、鳴らしたら消す。
+ */
+function notifySample(key) {
+  const waiting = state.pendingPlays[key];
+  if (!waiting || !waiting.length) {
+    delete state.pendingPlays[key];
+    return;
+  }
+  delete state.pendingPlays[key];
+  if (!state.samples[key]) return;
+  for (const entry of waiting) {
+    const { wait, ...options } = entry.options || {};
+    void wait;
+    /* 遅れて鳴るときは頭（アタック）を飛ばさず、いま鳴らす */
+    playSample(key, { ...options, delay: 0 });
+  }
+}
+
 /** 生バイト → デコード済みバッファ（失敗しても state に failed を残すだけ） */
 function decodeSample(key) {
   const ctx = state.ctx;
   const bytes = state.sampleBytes[key];
   if (!ctx || !bytes || typeof ctx.decodeAudioData !== 'function') return false;
+  if (state.sampleState[key] === 'decoding') return true;
   state.sampleState[key] = 'decoding';
+  const done = (buffer) => {
+    if (!buffer) {
+      state.sampleState[key] = 'failed';
+      notifySample(key);
+      return;
+    }
+    state.samples[key] = buffer;
+    state.sampleState[key] = 'ready';
+    notifySample(key);
+  };
+  const fail = () => {
+    state.sampleState[key] = 'failed';
+    notifySample(key);
+  };
   let request = null;
   try {
     request = ctx.decodeAudioData(bytes.slice(0));
   } catch {
     request = null;
   }
-  if (!request || typeof request.then !== 'function') {
-    /* コールバック形式しか無い／そもそも非対応 → シンセ音へ */
-    state.sampleState[key] = 'failed';
+  if (request && typeof request.then === 'function') {
+    request.then(done, fail);
+    return true;
+  }
+  /* Promise を返さない古い WebKit は、コールバック形式で呼び直す */
+  try {
+    ctx.decodeAudioData(bytes.slice(0), done, fail);
+    return true;
+  } catch {
+    fail();
     return false;
   }
-  request.then(
-    (buffer) => {
-      if (!buffer) {
-        state.sampleState[key] = 'failed';
-        return;
-      }
-      state.samples[key] = buffer;
-      state.sampleState[key] = 'ready';
-    },
-    () => {
-      state.sampleState[key] = 'failed';
-    },
-  );
-  return true;
 }
 
 /**
@@ -460,17 +523,62 @@ function playSample(key, { delay = 0, gain = 0.35, rate = 1, bus: target = 'sfxB
     src.connect(amp).connect(out);
     src.start(start);
     src.stop(end + 0.02);
+    if (key === 'goalVoice') state.goalVoiceStats.plays += 1;
     return true;
   } catch {
     return false;
   }
 }
 
+/**
+ * まだデコード中でも「もうすぐ鳴る」見込みがあるか（Build 19）。
+ * 取得中・デコード中・生バイトあり のどれかなら、待って鳴らせる。
+ */
+function canStillArrive(key) {
+  const status = state.sampleState[key];
+  return status === 'loading' || status === 'decoding' || status === 'bytes';
+}
+
+/**
+ * デコードが終わったら鳴らす予約を入れる（Build 19）。
+ * ゴールの瞬間から 2.5 秒を過ぎたら捨てる（あとから遅れて鳴らない）。
+ */
+function queuePlay(key, options) {
+  const list = state.pendingPlays[key] || (state.pendingPlays[key] = []);
+  if (list.length >= 4) return;
+  const entry = { options: { ...options }, at: Date.now() };
+  list.push(entry);
+  if (key === 'goalVoice') state.goalVoiceStats.deferred += 1;
+  setTimeout(() => {
+    const current = state.pendingPlays[key];
+    if (!current) return;
+    const index = current.indexOf(entry);
+    if (index >= 0) current.splice(index, 1);
+  }, 2500);
+  /* 取りに行っていない／失敗しているなら、ここでもう一度取りに行く */
+  ensureSamples();
+}
+
+/**
+ * 鳴らす。まだデコード中なら、終わりを待って鳴らす予約にする（Build 19）。
+ * 予約できた場合も true（＝このゴールでは鳴る）。
+ */
+function playSampleOrQueue(key, options = {}) {
+  if (playSample(key, options)) return true;
+  if (!canStillArrive(key)) {
+    if (key === 'goalVoice') state.goalVoiceStats.missed += 1;
+    return false;
+  }
+  queuePlay(key, options);
+  return true;
+}
+
 /** 何枚鳴らせたかを数える（1枚でも鳴れば mp3、0枚ならシンセ） */
 function playSamples(layers) {
   let played = 0;
   for (const layer of layers) {
-    if (playSample(layer.key, layer)) played += 1;
+    const ok = layer.wait ? playSampleOrQueue(layer.key, layer) : playSample(layer.key, layer);
+    if (ok) played += 1;
   }
   return played;
 }
@@ -601,16 +709,25 @@ export function gloveClear() {
 /**
  * ゴール: 「ゴーーール！」の声 → スタジアムの歓声 → ホーン → ファンファーレ。
  *   声が主役なので、ホーンとファンファーレは声が終わる頃（0.9秒後・1.35秒後）へ
- *   ずらして重ならないようにする（12/10 受領の声を加工して同梱）。
+ *   ずらして重ならないようにする（Build 19 の男性アナウンサーの声を同梱）。
  */
 function goalShowcase() {
-  const played = playSamples([
-    { key: 'goalVoice', gain: 0.62, delay: 0.06 },
+  /* Build 19: 設定「ゴール声」OFF なら声だけを外す（歓声・ホーン・ファンファーレは残る）。
+     OFF のときは声の余白がいらないので、ホーンとファンファーレを前へ詰める。 */
+  const withVoice = state.settings.goalVoice !== false;
+  if (!withVoice) state.goalVoiceStats.skipped += 1;
+  const layers = [];
+  if (withVoice) {
+    /* wait: デコードがまだでも、終わったら鳴らす（最初のゴールで無音にならない） */
+    layers.push({ key: 'goalVoice', gain: 0.62, delay: 0.06, wait: true });
+  }
+  layers.push(
     { key: 'cheer', gain: 0.42, delay: 0.12, bus: 'crowdBus' },
-    { key: 'horn', gain: 0.42, delay: 0.95 },
-    { key: 'fanfare', gain: 0.4, delay: 1.35 },
-    { key: 'yeah', gain: 0.24, delay: 1.5, bus: 'crowdBus' },
-  ]);
+    { key: 'horn', gain: 0.42, delay: withVoice ? 0.95 : 0.18 },
+    { key: 'fanfare', gain: 0.4, delay: withVoice ? 1.35 : 0.5 },
+    { key: 'yeah', gain: 0.24, delay: withVoice ? 1.5 : 0.7, bus: 'crowdBus' },
+  );
+  const played = playSamples(layers);
   if (!played) {
     stadiumHorn();
     victoryFanfare();
@@ -1043,5 +1160,11 @@ export function audioState() {
       Object.keys(SFX_FILES).map((key) => [key, state.samples[key] ? 'ready' : (state.sampleState[key] || 'idle')]),
     ),
     sampleSource: state.lastVoice?.source ?? null,
+    /* Build 19: ゴール声の ON/OFF と、鳴り方（deferred = デコード完了を待って鳴った） */
+    goalVoice: {
+      enabled: state.settings.goalVoice !== false,
+      ...state.goalVoiceStats,
+      pending: Object.keys(state.pendingPlays).filter((key) => state.pendingPlays[key]?.length).length,
+    },
   };
 }

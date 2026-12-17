@@ -33,17 +33,17 @@ const SFX = [
  * 1. ビルド番号
  * ------------------------------------------------------------------ */
 
-test('Build 18 / v1.0.2 が全ファイルで揃っている', () => {
+test('Build 19 / v1.0.2 が全ファイルで揃っている', () => {
   assert.equal(CONFIG.version, '1.0.2');
-  assert.equal(CONFIG.build, 18);
+  assert.equal(CONFIG.build, 19);
   const pbx = read('ios/App/App.xcodeproj/project.pbxproj');
-  assert.deepEqual([...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((m) => m[1]), ['18', '18']);
+  assert.deepEqual([...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((m) => m[1]), ['19', '19']);
   assert.equal((pbx.match(/MARKETING_VERSION = 1\.0\.2;/g) || []).length, 2);
-  assert.match(read('package.json'), /Build 18/);
-  assert.match(read('src/config.js'), /build: 18/);
-  assert.match(read('README.md'), /v1\.0\.2 \/ Build 18/);
-  assert.match(read('docs/testflight-setup.md'), /\*\*18\*\*/);
-  assert.match(read('docs/ios-testflight.yml'), /TestFlight Build 18/);
+  assert.match(read('package.json'), /Build 19/);
+  assert.match(read('src/config.js'), /build: 19/);
+  assert.match(read('README.md'), /v1\.0\.2 \/ Build 19/);
+  assert.match(read('docs/testflight-setup.md'), /\*\*19\*\*/);
+  assert.match(read('docs/ios-testflight.yml'), /TestFlight Build 19/);
 });
 
 /* ------------------------------------------------------------------ *\
@@ -107,7 +107,8 @@ test('audio.js: fetch → decodeAudioData → バス再生。失敗時はシン�
   assert.match(audio, /bus: 'crowdBus'/);
   /* 生バイトを残して、AudioContext を作り直しても取り直さない */
   assert.match(audio, /state\.sampleBytes\[key\] = bytes/);
-  assert.match(audio, /for \(const key of Object\.keys\(state\.sampleBytes\)\) decodeSample\(key\)/);
+  /* Build 19: 生バイトからデコードし直すときは、古い 'decoding' を 'bytes' に戻す */
+  assert.match(audio, /for \(const key of Object\.keys\(state\.sampleBytes\)\) \{[\s\S]*?state\.sampleState\[key\] = 'bytes';[\s\S]*?decodeSample\(key\);[\s\S]*?\}/);
   /* MP3 が1枚も鳴らないときの従来シンセ音 */
   assert.match(audio, /function goalShowcase\(\)[\s\S]*?stadiumHorn\(\);[\s\S]*?victoryFanfare\(\);/);
   assert.match(audio, /function saveShowcase\(\)[\s\S]*?crowdOoh\(\)/);

@@ -89,6 +89,8 @@ export function loadPrefs(storage, languages) {
     sound: saved.sound !== false,
     bgm: saved.bgm !== false,
     vibrate: saved.vibrate !== false,
+    /* Build 19: ゴール声（実況の「ゴーーーール！」）。既定 ON で、OFF にした人だけ保存値が false */
+    goalVoice: saved.goalVoice !== false,
     night: saved.night === true,
     flash: saved.flash !== false,
     order: saved.order === 'second' ? 'second' : 'first',
